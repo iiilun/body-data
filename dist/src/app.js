@@ -1,33 +1,35 @@
-import {dictionary,languages,locales} from './i18n.js?v=5.11.0';
-import {clamp,pointToScreen} from './math.js?v=5.11.0';
-import {DataService} from './data.js?v=5.11.0';
-import {Renderer,demoPose} from './renderer.js?v=5.11.0';
-import {BodyTracker} from './interaction.js?v=5.11.0';
-import {copy,icon,icons,experienceMetric,facts,displayYear} from './experience.js?v=5.11.0';
-import {Catalogue,words} from './catalogue.js?v=5.11.0';
-import {sceneWords} from './scene-copy.js?v=5.11.0';
-import {previewHand} from './glass-model.js?v=5.11.0';
-import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=5.11.0';
-import {createTopicFace,faceLabel} from './cube-art.js?v=5.11.0';
-import {GestureCube,PoseGate,poseMatch,FACE_SCENES,preferredControlHand} from './controls.js?v=5.11.0';
-import {ArrivalView} from './arrival-view.js?v=5.11.0';
-import {UnfoldTransition} from './unfold-transition.js?v=5.11.0';
-import {UnfoldView} from './unfold-view.js?v=5.11.0';
-import {menuCubeSize} from './arrival.js?v=5.11.0';
-import {typeMetrics,vectorType} from './vector-type.js?v=5.11.0';
-import {poseInstructions,alignmentTitles,alignmentHints,handAlignmentTitles,handAlignmentHints} from './onboarding-copy.js?v=5.11.0';
-import {breatheHandMatch} from './hand-alignment.js?v=5.11.0';
-import {freshPersonMask} from './camera-alignment.js?v=5.11.0';
-import {captureBriefing} from './briefing-snapshot.js?v=5.11.0';
-import {DwellTargets} from './gesture-targets.js?v=5.11.0';
-import {GestureToolbar} from './gesture-toolbar.js?v=5.11.0';
-import {PAGE_DURATIONS,pageProgress,pageCountdown} from './page-timing.js?v=5.11.0';
-import {DataDrag} from './data-drag.js?v=5.11.0';
-import {FullscreenControl,fullscreenElement} from './fullscreen-control.js?v=5.11.0';
-import {PrologueSequence} from './prologue.js?v=5.11.0';
-import {PrologueView} from './prologue-view.js?v=5.11.0';
-import {OPENING_FACTS,openingFacts} from './prologue-facts.js?v=5.11.0';
-import {prologueCopy} from './prologue-copy.js?v=5.11.0';
+import {dictionary,languages,locales} from './i18n.js?v=5.11.1';
+import {clamp,pointToScreen} from './math.js?v=5.11.1';
+import {DataService} from './data.js?v=5.11.1';
+import {Renderer,demoPose} from './renderer.js?v=5.11.1';
+import {BodyTracker} from './interaction.js?v=5.11.1';
+import {copy,icon,icons,experienceMetric,facts,displayYear} from './experience.js?v=5.11.1';
+import {Catalogue,words} from './catalogue.js?v=5.11.1';
+import {sceneWords} from './scene-copy.js?v=5.11.1';
+import {previewHand} from './glass-model.js?v=5.11.1';
+import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=5.11.1';
+import {createTopicFace,faceLabel} from './cube-art.js?v=5.11.1';
+import {GestureCube,PoseGate,poseMatch,FACE_SCENES,preferredControlHand} from './controls.js?v=5.11.1';
+import {ArrivalView} from './arrival-view.js?v=5.11.1';
+import {UnfoldTransition} from './unfold-transition.js?v=5.11.1';
+import {UnfoldView} from './unfold-view.js?v=5.11.1';
+import {menuCubeSize} from './arrival.js?v=5.11.1';
+import {typeMetrics,vectorType} from './vector-type.js?v=5.11.1';
+import {poseInstructions,alignmentTitles,alignmentHints,handAlignmentTitles,handAlignmentHints} from './onboarding-copy.js?v=5.11.1';
+import {breatheHandMatch} from './hand-alignment.js?v=5.11.1';
+import {freshPersonMask} from './camera-alignment.js?v=5.11.1';
+import {captureBriefing} from './briefing-snapshot.js?v=5.11.1';
+import {DwellTargets} from './gesture-targets.js?v=5.11.1';
+import {GestureToolbar} from './gesture-toolbar.js?v=5.11.1';
+import {PAGE_DURATIONS,pageProgress,pageCountdown} from './page-timing.js?v=5.11.1';
+import {DataDrag} from './data-drag.js?v=5.11.1';
+import {FullscreenControl,fullscreenElement} from './fullscreen-control.js?v=5.11.1';
+import {PrologueSequence} from './prologue.js?v=5.11.1';
+import {PrologueView} from './prologue-view.js?v=5.11.1';
+import {OPENING_FACTS,openingFacts} from './prologue-facts.js?v=5.11.1';
+import {prologueCopy} from './prologue-copy.js?v=5.11.1';
+import {startCameraStream} from './camera-stream.js?v=5.11.1';
+import {VisionBoot} from './vision-boot.js?v=5.11.1';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),topics=['shelter','hold','space','thirst','offline','breathe'],requestedScene=params.get('scene')==='vacant'?'breathe':params.get('scene');
 const data=new DataService(),catalogue=new Catalogue(),renderer=new Renderer($('stage'));
 const ui={state:'arrival',entranceComplete:false,previewRequested:params.get('demo')==='1',scene:'',language:languages[params.get('lang')]?params.get('lang'):'en',demo:false,tracker:new BodyTracker(),cube:new GestureCube(),gate:new PoseGate(),pose:[],hands:[],mask:null,worker:null,stream:null,busy:false,visionReady:false,session:0,time:0,elapsed:0,introElapsed:0,guideElapsed:0,resultElapsed:0,lastFrame:performance.now(),lastInference:0,lastVideoTime:-1,inferenceMs:0,frameErrors:0,modelProgress:0,booting:false,errorType:null,metric:null,cards:[],introPage:0,mouse:null,pointerFist:false,dragging:false,gestureSeen:false,observer:{shelter:0,hold:0,space:0,thirst:0,offline:0,breathe:0},alignment:null,exitHold:0,loaded:false,statsKey:'',resultReason:'time'};
@@ -78,7 +80,7 @@ function fitCube(){
  });
 }
 function updateCubeCaption(){const scene=FACE_SCENES[ui.cube.face],name=faceLabel(scene,ui.language,title(scene));text('cube-caption',name);$('cube-scene').setAttribute('aria-label',name+' · '+menuCopy[ui.language].dwell);}
-function cleanup(){ui.session++;ui.worker?.terminate();ui.worker=null;ui.visionReady=false;ui.busy=false;ui.booting=false;ui.stream?.getTracks().forEach(t=>t.stop());ui.stream=null;$('camera').srcObject=null;ui.tracker=new BodyTracker();ui.pose=[];ui.hands=[];ui.mask=null;}
+function cleanup(){ui.session++;if(ui.visionBoot)ui.visionBoot.stop();else ui.worker?.terminate();ui.visionBoot=null;ui.worker=null;ui.visionReady=false;ui.busy=false;ui.booting=false;ui.stream?.getTracks().forEach(t=>t.stop());ui.stream=null;$('camera').srcObject=null;ui.tracker=new BodyTracker();ui.pose=[];ui.hands=[];ui.mask=null;}
 function stop(){ui.entranceComplete=false;prologueSequence.reset();ui.cube=new GestureCube();ui.scene='';ui.metric=null;ui.cards=[];ui.dragging=false;ui.pointerFist=false;renderer.reset('');renderer.cells=[];arrival.reset();setState('arrival');if(!ui.loaded)loadData();if(!ui.demo&&!ui.stream&&!ui.booting)startCamera();}
 function startPrologue(){
  if(OPENING_FACTS.length!==2){menu(true);return;}
@@ -91,24 +93,24 @@ async function startCamera(){
  if(ui.booting)return;cleanup();ui.demo=false;ui.booting=true;ui.modelProgress=0;arrival.setInputReady(false);setState(ui.entranceComplete?'loading':'arrival');const session=ui.session;
  if(!navigator.mediaDevices?.getUserMedia||typeof Worker==='undefined'||typeof createImageBitmap==='undefined'){error('unsupported','Browser APIs unavailable');return;}
  try{
-  const request=navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:1280},height:{ideal:720},aspectRatio:{ideal:innerWidth/innerHeight},frameRate:{ideal:30,max:30},facingMode:'user'}});
-  request.then(stream=>{if(session!==ui.session)stream.getTracks().forEach(t=>t.stop())},()=>{});
-  let timer,stream;try{stream=await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Camera request timed out')),45000)})])}finally{clearTimeout(timer)}
-  if(session!==ui.session){stream.getTracks().forEach(t=>t.stop());return;}ui.stream=stream;$('camera').srcObject=stream;await $('camera').play();
+  const stream=await startCameraStream($('camera'),navigator.mediaDevices,{aspect:innerWidth/innerHeight,isCurrent:()=>session===ui.session,onStream:stream=>{ui.stream=stream;}});
+  if(session!==ui.session){stream.getTracks().forEach(t=>t.stop());return;}ui.stream=stream;
   stream.getVideoTracks()[0].addEventListener('ended',()=>{if(session===ui.session)error('camera','Camera disconnected')});
  }catch(e){if(session===ui.session)error('camera',e);return;}
  if(session!==ui.session)return;
  try{
-  ui.worker=new Worker(new URL('../vision-worker.js?v=5.11.0',import.meta.url));
-  const timeout=setTimeout(()=>{if(session===ui.session&&!ui.visionReady)error('model','Vision initialization timed out')},90000);
-  ui.worker.onmessage=({data:r})=>{
-   if(session!==ui.session)return;if(r.type==='progress'){ui.modelProgress=r.value;return;}
-   if(r.type==='ready'){clearTimeout(timeout);ui.visionReady=true;ui.booting=false;if(ui.entranceComplete&&ui.loaded&&['arrival','idle','loading'].includes(ui.state))menu(true);return;}
+  ui.visionBoot=new VisionBoot({
+   createWorker:()=>new Worker(new URL('../vision-worker.js?v=5.11.1',import.meta.url)),
+   onWorker:worker=>{if(session===ui.session)ui.worker=worker;},
+   onProgress:value=>{if(session===ui.session)ui.modelProgress=value;},
+   onReady:()=>{if(session!==ui.session)return;ui.visionReady=true;ui.booting=false;ui.modelProgress=1;if(ui.entranceComplete&&ui.loaded&&['arrival','idle','loading'].includes(ui.state))menu(true);},
+   onMessage:r=>{
+   if(session!==ui.session)return;
    if(r.type==='hands'){ui.tracker.updateHands(r.hands,r.handedness,r.timestamp,r.gestures);return;}
    if(r.type==='result'){ui.busy=false;ui.frameErrors=0;ui.inferenceMs=r.elapsed;ui.tracker.update(r.landmarks,r.hands,r.handedness,r.timestamp,r.handTime,r.gestures);if(r.mask)ui.mask={data:r.mask,hasPerson:r.mask.some(v=>v>0),width:r.width,height:r.height,origin:r.landmarks?.[11]&&r.landmarks?.[12]?{x:(r.landmarks[11].x+r.landmarks[12].x)/2,y:(r.landmarks[11].y+r.landmarks[12].y)/2}:null,timestamp:r.timestamp};}
-   else if(r.type==='skipped'){ui.busy=false;if(r.elapsed)ui.inferenceMs=r.elapsed;}else if(r.type==='frame-error'){ui.busy=false;if(++ui.frameErrors>=5)error('model',r.message)}else if(r.type==='error'){clearTimeout(timeout);error('model',r.message)}
-  };
-  ui.worker.onerror=e=>{clearTimeout(timeout);if(session===ui.session)error('model',e.message)};ui.worker.postMessage({type:'init'});
+   else if(r.type==='skipped'){ui.busy=false;if(r.elapsed)ui.inferenceMs=r.elapsed;}else if(r.type==='frame-error'){ui.busy=false;if(++ui.frameErrors>=5)error('model',r.message)}
+   },onError:e=>{if(session===ui.session)error('model',e.message)}
+  });ui.visionBoot.start();
  }catch(e){if(session===ui.session)error('model',e)}
 }
 function preview(){if(!ui.loaded)return;cleanup();ui.previewRequested=true;ui.demo=true;ui.cube.reset();ui.scene='';ui.metric=null;ui.cards=[];if(ui.entranceComplete)setState('scanning');else{arrival.reset();setState('arrival');}}

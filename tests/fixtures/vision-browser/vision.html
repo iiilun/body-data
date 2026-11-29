@@ -13,5 +13,5 @@ worker.onmessage=async({data:r})=>{
   else passed&&=r.gestures?.some(g=>g[0]?.categoryName==='Closed_Fist'&&g[0].score>.55);
   if(results<3)send();else if(phase==='body'){phase='fist';results=0;image.src='./fist.jpg';await image.decode();send();}else{append(passed&&early.length>=6?'PASS':'FAIL');worker.terminate();}
  }else if(r.type==='error'||r.type==='frame-error'){append(r);append('FAIL');worker.terminate();}
-};worker.onerror=e=>append('FAIL '+e.message);worker.postMessage({type:'init'});
+};worker.onerror=e=>append('FAIL '+e.message);const delegate=new URLSearchParams(location.search).get('delegate')==='CPU'?'CPU':'GPU';append('DELEGATE: '+delegate);worker.postMessage({type:'init',delegate});
 </script></html>

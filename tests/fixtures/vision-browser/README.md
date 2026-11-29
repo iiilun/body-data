@@ -1,5 +1,7 @@
 # Browser model smoke check
 
+Append `?delegate=CPU` to verify the same photographs through the forced CPU startup path used by automatic recovery. The default still checks GPU with immediate CPU fallback when GPU creation rejects.
+
 Uses Google’s public MediaPipe test photographs, not camera data:
 
 - https://storage.googleapis.com/mediapipe-assets/male_full_height_hands.jpg

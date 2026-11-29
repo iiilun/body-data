@@ -1,4 +1,6 @@
-# BODY / DATA · V5.11.0
+# BODY / DATA · V5.11.1
+
+V5.11.1修正鏡頭啟動停滯：明確設定靜音與行內播放，限制權限及影片播放的等待時間，取消後釋放串流。辨識初始化由主頁監控；GPU載入停滯或失敗時會終止該次載入並自動以CPU重試一次，避免永遠停在進度條。新增10項啟動、逾時、取消與備援測試；193項測試通過，實際CPU模型照片測試通過。
 
 [公開作品](https://iiilun.github.io/body-data/) · [同學測試說明](TESTING.md) · [回報問題](https://github.com/iiilun/body-data/issues/new/choose)
 
