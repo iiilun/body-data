@@ -1,4 +1,4 @@
-import {previewSize} from './unfold-transition.js?v=5.10.1';
+import {previewSize} from './unfold-transition.js?v=5.11.0';
 
 export class UnfoldView{
  constructor(root){this.root=root;this.rig=root.querySelector('.unfold-rig');this.net=root.querySelector('.unfold-net');this.hinges={};}

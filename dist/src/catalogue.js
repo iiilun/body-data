@@ -1,7 +1,7 @@
-import {dictionary,number,compact,countryName} from './i18n.js?v=5.10.1';
-import {copy} from './experience.js?v=5.10.1';
-import {extraLabels,scopes} from './extra-labels.js?v=5.10.1';
-import {sceneWords} from './scene-copy.js?v=5.10.1';
+import {dictionary,number,compact,countryName} from './i18n.js?v=5.11.0';
+import {copy} from './experience.js?v=5.11.0';
+import {extraLabels,scopes} from './extra-labels.js?v=5.11.0';
+import {sceneWords} from './scene-copy.js?v=5.11.0';
 export const words={
  en:{thirst:'THIRST',offline:'OFFLINE',vacant:'VACANT',thirstTopic:'ACCESS TO WATER',offlineTopic:'DIGITAL ACCESS',vacantTopic:'EMPTY HOMES',turn:'MOVE AN OPEN HAND TO TURN',grip:'CLOSE YOUR FIST TO ENTER',preview:'DRAG TO TURN · SPACE TO GRIP',align:'MATCH THE OUTLINE',holdPose:'HOLD THE POSE',reading:'THE DATA',thirstAction:'CUP YOUR HANDS. CATCH THE FLOW.',offlineAction:'RAISE BOTH HANDS. RECONNECT.',vacantAction:'REACH OUT. TRY TO OCCUPY THE ROOM.',thirstNote:'Gather the flow. Access arrives in interruptions.',offlineNote:'Sweep across the missing image to reconnect its pieces.',vacantNote:'The room exists. Reaching it does not make it yours.',safeWater:'SAFELY MANAGED WATER',withoutWater:'WITHOUT SAFELY MANAGED WATER',online:'USING THE INTERNET',offlinePeople:'NOT USING THE INTERNET',coverage:'COVERAGE',selected:'SELECTED CENSUSES',homes:'HOMES',careRatio:'CARE TIME GAP',womenHours:'WOMEN · CARE HOURS / DAY',menHours:'MEN · CARE HOURS / DAY',gapHours:'DAILY CARE TIME GAP',housingShare:'URBAN RESIDENTS IN SLUMS',housingPeople:'SLUM RESIDENTS',mortgage:'MORTGAGE / INCOME',housePrice:'HOME PRICE / ANNUAL INCOME',waterSupply:'PUBLIC WATER COVERAGE',field:'MAKE ROOM WITH YOUR BODY',reconnect:'SWEEP TO RECONNECT',cup:'BRING YOUR HANDS TOGETHER',reach:'REACH INTO THE EMPTY ROOMS'},
  zh:{thirst:'飲水',offline:'離線',vacant:'空屋',thirstTopic:'飲水的取得',offlineTopic:'數位落差',vacantTopic:'空置的住宅',turn:'張開手掌，移動以轉動方塊',grip:'握拳，進入正面的議題',preview:'拖曳轉動・空白鍵模擬握拳',align:'將身體對齊輪廓',holdPose:'維持這個姿勢',reading:'這些數據',thirstAction:'雙手靠攏，接住水流。',offlineAction:'舉起雙手，重新連結。',vacantAction:'伸出雙手，嘗試進入空屋。',thirstNote:'用雙手匯集水流，供給卻時有中斷。',offlineNote:'揮過缺失的影像，讓片段重新同步。',vacantNote:'住宅存在，卻不代表能夠入住。',safeWater:'安全管理飲水服務比例',withoutWater:'缺乏安全管理飲水服務的人數',online:'使用網路的人口比例',offlinePeople:'未使用網路的人數',coverage:'涵蓋範圍',selected:'各地住宅普查',homes:'住宅',careRatio:'男女無酬照顧時數差距',womenHours:'女性・每日照顧時數',menHours:'男性・每日照顧時數',gapHours:'每日照顧時數差',housingShare:'都市人口居住於貧民窟的比例',housingPeople:'居住於貧民窟的人數',mortgage:'房貸還款／可支配所得',housePrice:'房價／家戶年所得',waterSupply:'自來水普及率',field:'移動身體，留出居住的空間',reconnect:'揮手，讓影像重新連結',cup:'雙手靠攏，匯集水流',reach:'伸手，嘗試進入空置的房間'},
@@ -14,7 +14,7 @@ export const words={
 export function scopeName(scope,lang){if(scope==='World'||scope==='WORLD'||scope==='global')return dictionary(lang).scopes.en===dictionary(lang).scopes[lang]?dictionary(lang).scopes[lang]:({zh:'全球',es:'MUNDO',fr:'MONDE',ja:'世界',ko:'전 세계',ar:'العالم'})[lang]||'WORLD';if(scope==='Taiwan'||scope==='TW')return lang==='zh'?'臺灣':countryName('TW',lang);return /^[A-Z]{2}$/.test(scope||'')?countryName(scope,lang):scope;}
 export class Catalogue{
  async load(){
-  const response=await fetch('./assets/global-facts.json?v=5.10.1');if(!response.ok)throw Error('Global data unavailable');
+  const response=await fetch('./assets/global-facts.json?v=5.11.0');if(!response.ok)throw Error('Global data unavailable');
   const payload=await response.json();this.global=payload.cards;this.retrievedAt=payload.retrievedAt;this.rules=payload.interactionRules;
  }
  format(c,lang){
@@ -69,3 +69,14 @@ for(const lang of Object.keys(words)){words[lang].turn=sceneWords[lang].turn;wor
 
 const previews={en:'POINT TO HIGHLIGHT · DRAG TO TURN · SPACE TO SELECT',zh:'指向變白・拖曳轉動・空白鍵選擇',es:'APUNTA · ARRASTRA PARA GIRAR · ESPACIO PARA ELEGIR',fr:'POINTE · GLISSE POUR TOURNER · ESPACE POUR CHOISIR',ja:'指して白くする・ドラッグで回す・スペースで決定',ko:'가리켜 강조 · 드래그로 회전 · 스페이스로 선택',ar:'أشر للتحديد · اسحب للتدوير · مسافة للاختيار'};
 for(const lang of Object.keys(words))words[lang].preview=previews[lang];
+
+const breatheWords={
+ en:{breathe:'BREATHE',breatheTopic:'AIR WE SHARE',breatheAction:'OPEN A PALM. MOVE SLOWLY.',breatheNote:'Let your hand lead the current. The air slowly flows back.'},
+ zh:{breathe:'呼吸',breatheTopic:'共用的空氣',breatheAction:'張開手掌，緩慢移動。',breatheNote:'讓手帶動氣流，空氣會緩慢流回。'},
+ es:{breathe:'RESPIRA',breatheTopic:'EL AIRE QUE COMPARTIMOS',breatheAction:'ABRE UNA MANO. MUÉVELA DESPACIO.',breatheNote:'Guía la corriente con la mano. El aire vuelve lentamente.'},
+ fr:{breathe:'RESPIRER',breatheTopic:'L’AIR EN COMMUN',breatheAction:'OUVRE UNE MAIN. BOUGE DOUCEMENT.',breatheNote:'Guide le courant avec ta main. L’air revient lentement.'},
+ ja:{breathe:'呼吸',breatheTopic:'ともに吸う空気',breatheAction:'手のひらを開き、ゆっくり動かす。',breatheNote:'手で空気の流れを導く。空気はゆっくり戻ってくる。'},
+ ko:{breathe:'호흡',breatheTopic:'함께 마시는 공기',breatheAction:'손바닥을 펴고 천천히 움직이세요.',breatheNote:'손으로 공기의 흐름을 이끄세요. 공기는 천천히 돌아옵니다.'},
+ ar:{breathe:'تنفّس',breatheTopic:'الهواء الذي نتشاركه',breatheAction:'افتح راحة يدك وحرّكها ببطء.',breatheNote:'وجّه التيار بيدك. يعود الهواء ببطء.'}
+};
+for(const [lang,values]of Object.entries(breatheWords))Object.assign(words[lang],values);

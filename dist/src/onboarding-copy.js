@@ -10,3 +10,8 @@ export const poseInstructions={
 export const guideLabels={en:'THE MOVEMENT',zh:'動作示範',es:'EL MOVIMIENTO',fr:'LE MOUVEMENT',ja:'動きのガイド',ko:'동작 안내',ar:'دليل الحركة'};
 export const alignmentTitles={en:'MAKE THE MOVEMENT',zh:'擺出示範姿勢',es:'HAZ EL MOVIMIENTO',fr:'REPRODUIS LE MOUVEMENT',ja:'同じポーズをとってください',ko:'안내 동작을 따라 하세요',ar:'اتّخذ الوضعية الموضّحة'};
 export const alignmentHints={en:'KEEP YOUR HEAD, ELBOWS AND HANDS IN VIEW.',zh:'讓頭部、手肘與雙手完整入鏡。',es:'MANTÉN LA CABEZA, LOS CODOS Y LAS MANOS EN PANTALLA.',fr:'GARDE LA TÊTE, LES COUDES ET LES MAINS DANS LE CADRE.',ja:'頭・ひじ・両手が画面に入るようにしてください。',ko:'머리, 팔꿈치와 두 손이 화면에 들어오게 하세요.',ar:'أبقِ رأسك ومرفقيك ويديك داخل الإطار.'};
+
+const breathePoses={en:'OPEN ONE PALM IN FRONT OF THE CAMERA.',zh:'在鏡頭前，張開一隻手掌。',es:'MUESTRA UNA PALMA ABIERTA A LA CÁMARA.',fr:'MONTRE UNE PAUME OUVERTE À LA CAMÉRA.',ja:'カメラの前で、片方の手のひらを開いてください。',ko:'카메라 앞에 한 손바닥을 펼쳐 보여 주세요.',ar:'أظهر راحة يد واحدة مفتوحة أمام الكاميرا.'};
+for(const [lang,value]of Object.entries(breathePoses))poseInstructions[lang].breathe=value;
+export const handAlignmentTitles={en:'SHOW AN OPEN PALM',zh:'讓張開的手掌入鏡',es:'MUESTRA UNA PALMA ABIERTA',fr:'MONTRE UNE PAUME OUVERTE',ja:'開いた手のひらを見せてください',ko:'펼친 손바닥을 보여 주세요',ar:'أظهر راحة يد مفتوحة'};
+export const handAlignmentHints={en:'ONE OPEN PALM IS ENOUGH. KEEP IT IN VIEW.',zh:'一隻張開的手掌即可，讓它保持在鏡頭內。',es:'BASTA UNA MANO ABIERTA. MANTÉNLA EN PANTALLA.',fr:'UNE SEULE MAIN OUVERTE SUFFIT. GARDE-LA DANS LE CADRE.',ja:'開いた手のひらが一つあれば始められます。そのまま画面内に。',ko:'펼친 손바닥 하나면 충분합니다. 화면 안에 유지하세요.',ar:'تكفي راحة يد واحدة مفتوحة. أبقها داخل الإطار.'};

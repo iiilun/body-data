@@ -1,16 +1,18 @@
-import {clamp,lerp,pointToScreen,hash} from './math.js?v=5.10.1';
-import {number} from './i18n.js?v=5.10.1';
-import {colourMosaic,artworkGeometry,typeSystem,MOSAIC_COLUMNS,compressToRoom} from './visual-system.js?v=5.10.1';
-import {RigidCare,PixelMelt} from './rigid-physics.js?v=5.10.1';
-import {SilhouetteType,DataFlow,backgroundType,spaceType} from './spatial-type.js?v=5.10.1';
-import {VacancyCity,materialKey,offlineTime,careSag,shelterOccluders} from './scene-models.js?v=5.10.1';
-import {Condensation,glassContact} from './glass-model.js?v=5.10.1';
-import {GlassSurface} from './glass-renderer.js?v=5.10.1';
-import {HeatHaze,thermalColor,heatSample} from './heat.js?v=5.10.1';
-import {framePose} from './controls.js?v=5.10.1';
-import {sceneWords} from './scene-copy.js?v=5.10.1';
-import {paintHuman} from './human-guide.js?v=5.10.1';
-import {CameraAlignment} from './camera-alignment.js?v=5.10.1';
+import {clamp,lerp,pointToScreen,hash} from './math.js?v=5.11.0';
+import {number} from './i18n.js?v=5.11.0';
+import {colourMosaic,artworkGeometry,typeSystem,MOSAIC_COLUMNS,compressToRoom} from './visual-system.js?v=5.11.0';
+import {RigidCare,PixelMelt} from './rigid-physics.js?v=5.11.0';
+import {SilhouetteType,DataFlow,backgroundType,spaceType} from './spatial-type.js?v=5.11.0';
+import {VacancyCity,materialKey,offlineTime,careSag,shelterOccluders} from './scene-models.js?v=5.11.0';
+import {Condensation,glassContact} from './glass-model.js?v=5.11.0';
+import {GlassSurface} from './glass-renderer.js?v=5.11.0';
+import {HeatHaze,thermalColor,heatSample} from './heat.js?v=5.11.0';
+import {framePose} from './controls.js?v=5.11.0';
+import {sceneWords} from './scene-copy.js?v=5.11.0';
+import {paintHuman,paintBreatheGuide} from './human-guide.js?v=5.11.0';
+import {CameraAlignment} from './camera-alignment.js?v=5.11.0';
+import {HandAlignment} from './hand-alignment.js?v=5.11.0';
+import {BreatheSurface} from './breathe-renderer.js?v=5.11.0';
 const FONT='"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto Sans KR","Noto Sans Arabic",sans-serif';
 export function demoPose(time,scene='space'){
  const p=framePose(scene),sway=Math.sin(time*.24)*.012;
@@ -20,11 +22,11 @@ export function demoPose(time,scene='space'){
 export class Renderer{
  constructor(canvas){
   this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});this.sample=document.createElement('canvas');this.sc=this.sample.getContext('2d',{willReadFrequently:true});this.cameraAlignment=new CameraAlignment();
-  this.cells=[];this.placed=[];this.preview=null;this.lastSample=-1;this.physics=new RigidCare();this.melt=new PixelMelt();this.field=new SilhouetteType();this.flow=new DataFlow();this.haze=new HeatHaze();this.glass=new Condensation();this.glassView=new GlassSurface();this.city=new VacancyCity();this.resize();this.reset('');
-  fetch('./assets/preview-person.json?v=5.10.1').then(r=>r.json()).then(p=>this.preview=p).catch(()=>{});
+  this.cells=[];this.placed=[];this.preview=null;this.lastSample=-1;this.physics=new RigidCare();this.melt=new PixelMelt();this.field=new SilhouetteType();this.flow=new DataFlow();this.haze=new HeatHaze();this.glass=new Condensation();this.glassView=new GlassSurface();this.city=new VacancyCity();this.air=new BreatheSurface();this.handAlignment=new HandAlignment();this.resize();this.reset('');
+  fetch('./assets/preview-person.json?v=5.11.0').then(r=>r.json()).then(p=>this.preview=p).catch(()=>{});
  }
  resize(){this.width=innerWidth;this.height=innerHeight;const d=Math.min(devicePixelRatio||1,2);this.canvas.width=Math.round(this.width*d);this.canvas.height=Math.round(this.height*d);this.ctx.setTransform(d,0,0,d,0,0);this.ctx.imageSmoothingEnabled=false;this.outline=null;this.cardLayouts=new Map();}
- reset(scene){this.scene=scene;this.physics.reset();this.melt.reset();this.field=new SilhouetteType();this.flow=new DataFlow();this.glass.reset();this.city.reset();this.lastSample=-1;this.seeded=false;this.history=[];this.lastHistory=-1;this.outline=null;}
+ reset(scene){this.scene=scene;this.physics.reset();this.melt.reset();this.field=new SilhouetteType();this.flow=new DataFlow();this.glass.reset();this.city.reset();this.air.reset();this.handAlignment.reset();this.lastSample=-1;this.seeded=false;this.history=[];this.lastHistory=-1;this.outline=null;}
  geometry(aspect=4/3){return artworkGeometry(this.width,this.height,aspect);}
  sampleBody(c){
   if(c.time-this.lastSample<1/30)return;this.lastSample=c.time;
@@ -136,23 +138,28 @@ export class Renderer{
  }
  clearTransition(){this.ctx.fillStyle='#000';this.ctx.fillRect(0,0,this.width,this.height);}
  guide(c){
+  if(c.scene==='breathe'){const mobile=c.width<760,scale=mobile?Math.min(c.height*.52/700,c.width*.82/500):Math.min(c.height*.78/700,c.width*.49/500);paintBreatheGuide(this.ctx,c.guideElapsed,{x:c.width*(mobile?.5:.69),y:c.height*(mobile?.13:.12),scale,color:'#fff'});return;}
   const mobile=c.width<760,scale=mobile?Math.min(c.height*.56/850,c.width*.9/760):Math.min(c.height*.78/850,c.width*.57/760);
   paintHuman(this.ctx,c.scene,c.guideElapsed,{x:c.width*(mobile?.5:.69),y:c.height*(mobile?.13:.12),scale,color:['hold','thirst'].includes(c.scene)?'#111':'#fff'});
  }
- alignment(c){this.cameraAlignment.draw(this.ctx,c);}
+ handPoints(c){return c.hands.map(hand=>({...hand,...pointToScreen(hand,c.g),landmarks:hand.landmarks?.map(p=>({...p,...pointToScreen(p,c.g)}))}));}
+ alignment(c){if(c.scene==='breathe')this.handAlignment.draw(this.ctx,c,this.handPoints(c));else this.cameraAlignment.draw(this.ctx,c);}
+ breathe(c){this.air.draw(this.ctx,c,this.handPoints(c));}
  stats(scene,lang,metric,elapsed){const w=sceneWords[lang];
   if(scene==='shelter')return [{value:'≈ '+number((metric?.rate||0)*elapsed,lang,0)+' t CO₂',label:w.elapsedEmissions}];
   if(scene==='thirst')return [{value:number(this.glass.summary().clear*100,lang,0)+'%',label:w.glassCleared}];
   if(scene==='vacant')return [{value:number(this.city.reused,lang,0),label:w.reused}];return [];
  }
  result(scene,lang,rules,cards=[]){const w=sceneWords[lang];if(scene==='thirst'){const gap=cards.find(c=>c.id==='thirst-world-without-safe-2024');return [{value:number(this.glass.summary().best*100,lang,0)+'%',label:w.glassBest},{value:number(100-(rules?.thirst?.safelyManagedShare2024??74),lang,2)+'%',label:w.worldUnassured},...(gap?[{value:gap.value,label:gap.label+' · '+gap.scope+' '+gap.yearText}]:[])];}if(scene==='vacant')return [{value:number(this.city.reused,lang,0),label:w.reused},{value:'120',label:w.cityScenario}];return null;}
- fontsChanged(){this.cardLayouts?.clear();this.flow.key='';this.field.key='';}
+ fontsChanged(){this.cardLayouts?.clear();this.flow.key='';this.field.key='';this.air.key='';}
  render(input){
   this.fontFamily=input.lang==='ar'?'"Noto Sans Arabic",Arial,sans-serif':FONT;
   const aspect=input.demo?4/3:input.video?.videoWidth/input.video?.videoHeight||16/9,c={...input,aspect,width:this.width,height:this.height,g:this.geometry(aspect),type:typeSystem(this.height,this.width)};
   this.ctx.fillStyle=['hold','thirst'].includes(c.scene)&&['active','briefing','guide','result'].includes(c.state)?c.scene==='thirst'?'#fafaf8':'#fff':'#000';this.ctx.fillRect(0,0,c.width,c.height);
   if(c.state==='guide'){this.guide(c);return;}if(c.state==='align'){this.alignment(c);return;}
-  if(['idle','error','briefing','result'].includes(c.state)||!c.present&&!c.demo)return;
+  if(['idle','error','briefing','result'].includes(c.state))return;
+  if(c.scene==='breathe'&&c.state==='active'){this.breathe(c);return;}
+  if(!c.present&&!c.demo)return;
   if(c.scene==='thirst'&&['active','briefing','guide','result'].includes(c.state)){if(c.state==='active')this.thirst(c);else if(c.state==='align')this.alignment(c);return;}
   this.sampleBody(c);this.placed=this.cells.map(cell=>({...cell,...this.project(cell,c),material:materialKey(cell,c.pose)}));
   if(['loading','scanning'].includes(c.state)){this.body(c,.12);return;}if(c.state==='briefing'||c.state==='result')return;if(c.state==='align'){this.alignment(c);return;}if(c.state==='active')this[c.scene]?.(c);

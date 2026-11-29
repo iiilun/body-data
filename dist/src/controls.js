@@ -1,5 +1,5 @@
-import {clamp,lerp} from './math.js?v=5.10.1';
-export const FACE_SCENES=['shelter','space','hold','thirst','offline','vacant'];
+import {clamp,lerp} from './math.js?v=5.11.0';
+export const FACE_SCENES=['shelter','space','hold','thirst','offline','breathe'];
 const normals=[[0,0,1],[0,0,-1],[1,0,0],[-1,0,0],[0,-1,0],[0,1,0]];
 const radians=d=>d*Math.PI/180;
 export function facingFace(pitch,yaw){

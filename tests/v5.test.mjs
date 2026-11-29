@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {FACE_SCENES} from '../dist/src/controls.js';
-import {Catalogue,words} from '../dist/src/catalogue.js';
+import {Catalogue,words,scopeName} from '../dist/src/catalogue.js';
 import {sceneWords} from '../dist/src/scene-copy.js';
 import {Renderer} from '../dist/src/renderer.js';
 import {PixelMelt} from '../dist/src/rigid-physics.js';
@@ -12,15 +12,15 @@ const source=JSON.parse(await readFile(new URL('../dist/assets/global-facts.json
 
 test('every scene offers 24 distinct sourced observations in every language with identical geography',()=>{
  const cat=new Catalogue();cat.global=source.cards;assert.equal(cat.global.length,144);assert.equal(new Set(cat.global.map(c=>c.id)).size,144);
- for(const scene of FACE_SCENES){const baseline=cat.cards(scene,'en');assert.equal(baseline.length,24,scene);assert.ok(baseline.some(c=>/UN|ILO|WMO|ITU|WHO|UNICEF/i.test(c.source))||scene==='vacant');
+ for(const scene of FACE_SCENES){const baseline=cat.cards(scene,'en');assert.equal(baseline.length,24,scene);assert.ok(baseline.some(c=>/UN|ILO|WMO|ITU|WHO|UNICEF/i.test(c.source)));
   for(const lang of Object.keys(words)){const cards=cat.cards(scene,lang);assert.deepEqual(cards.map(c=>[c.id,c.rawValue,c.scopeCode,c.year]),baseline.map(c=>[c.id,c.rawValue,c.scopeCode,c.year]));assert.equal(cat.primary(scene,lang).scope,lang==='en'?'WORLD':({zh:'全球',es:'MUNDO',fr:'MONDE',ja:'世界',ko:'전 세계',ar:'العالم'})[lang]);for(const c of cards){assert.ok(c.label);assert.match(c.url,/^https:\/\//);assert.ok(c.year);assert.ok(Number.isFinite(c.rawValue));assert.ok(c.scope);}}
  }
 });
 test('seven language translations cover every new action and do not fall back to the English fact labels',()=>{
  for(const lang of Object.keys(sceneWords))assert.deepEqual(Object.keys(sceneWords[lang]).sort(),Object.keys(sceneWords.en).sort());for(const c of source.cards){for(const lang of Object.keys(sceneWords))assert.ok(c.labels[lang]?.length>2,c.id+' '+lang);assert.notEqual(c.labels.zh,c.labels.en,c.id);}
 });
-test('formatting preserves decimal temperature units and locally scoped census definitions',()=>{
- const cat=new Catalogue();cat.global=source.cards;const warm=cat.cards('shelter','zh').find(c=>c.id==='shelter-world-warming-2025');assert.match(warm.value,/1.43.*°C/);assert.match(warm.label,/1850/);for(const c of cat.cards('vacant','zh').filter(c=>c.scopeLabels))assert.equal(c.scope,c.scopeLabels.zh);
+test('formatting preserves decimal temperature and annual PM2.5 units with localized geography',()=>{
+ const cat=new Catalogue();cat.global=source.cards;const warm=cat.cards('shelter','zh').find(c=>c.id==='shelter-world-warming-2025');assert.match(warm.value,/1.43.*°C/);assert.match(warm.label,/1850/);const air=cat.cards('breathe','zh').filter(c=>c.concentrationUgM3!==undefined);assert.equal(air.length,22);for(const c of air){assert.match(c.value,/µg\/m³/);assert.equal(c.year,2023);assert.equal(c.scope,scopeName(c.scopeCode,'zh'));}
 });
 test('human material identity follows a body translation instead of screen-grid positions',()=>{
  const p=Array.from({length:33},()=>({x:.5,y:.5,visibility:0}));p[0]={x:.5,y:.2};p[11]={x:.35,y:.4};p[12]={x:.65,y:.4};const cell={x:.48,y:.65,id:10};const key=materialKey(cell,p),moved=p.map(q=>({...q,x:q.x+.15,y:q.y+.07}));assert.equal(materialKey({...cell,x:cell.x+.15,y:cell.y+.07,id:55},moved),key);
@@ -41,8 +41,8 @@ test('tilting drains the bucket and preserves safe versus unassured water volume
 test('rain covers the whole viewport and uses the sourced service share rather than a contamination claim',()=>{
  const water=new WaterCatch();for(let i=0;i<180;i++)water.update(1/60,[],{width:1200,height:900,unsafeShare:1-source.interactionRules.thirst.safelyManagedShare2024/100});assert.ok(water.drops.some(p=>p.x<100));assert.ok(water.drops.some(p=>p.x>1100));assert.ok(water.drops.some(p=>p.unsafe));assert.ok(water.drops.some(p=>!p.unsafe));assert.match(source.interactionRules.thirst.nonSafelyManagedMeaning,/not.*contaminated/);
 });
-test('city vacancy follows a census ratio and never invents an observed accessible-home share',()=>{
- const city=new VacancyCity();city.build(1200,800,13.8);assert.equal(city.tiles.length,120);assert.equal(city.tiles.filter(t=>t.vacant).length,17);assert.equal(source.interactionRules.vacant.accessibleShare,null);assert.equal(source.interactionRules.vacant.lockedShare,null);assert.equal(source.interactionRules.vacant.cityReference.vacancyPercent,13.8);
+test('archived city model preserves the reference vacancy ratio',()=>{
+ const city=new VacancyCity();city.build(1200,800,13.8);assert.equal(city.tiles.length,120);assert.equal(city.tiles.filter(t=>t.vacant).length,17);
 });
 test('gripping and releasing reuses an outlined home without erasing its data-bearing city',()=>{
  const city=new VacancyCity();city.build(1200,800,13.8);const tile=city.tiles.find(t=>t.vacant),centre={x:600,y:440};city.update(1/60,[{id:'a',x:tile.x,y:tile.y,fist:true}],centre,1200,800);assert.equal(city.held.get('a'),tile);for(let i=0;i<80;i++)city.update(1/60,[{id:'a',...centre,fist:true}],centre,1200,800);city.update(1/60,[{id:'a',...centre,fist:false}],centre,1200,800);assert.equal(city.reused,1);assert.equal(tile.shared,true);assert.equal(city.tiles.length,120);

@@ -51,7 +51,32 @@ function trace(ctx,points){
 }
 
 export function paintHuman(ctx,scene,time=0,{x=0,y=0,scale=1,color='#fff'}={}){
+ if(scene==='breathe'){paintBreatheGuide(ctx,time,{x,y,scale,color});return;}
  const p=humanPose(scene,time);ctx.save();ctx.translate(x+(p.shift||0)*scale,y);ctx.scale(scale,scale);ctx.strokeStyle=color;ctx.lineWidth=4.6;ctx.lineCap='round';ctx.lineJoin='round';
  for(let variant=0;variant<3;variant++){trace(ctx,humanOutline(scene,time,variant));ctx.stroke();}
+ ctx.restore();
+}
+
+// One continuous open palm, in the same three-impression outline language as
+// the body guides. Coordinates span roughly x=-225…170 and y=18…660.
+export const BREATHE_HAND_PATH=[
+ ['M',-62,646],['L',-64,516],['C',-66,488,-93,461,-111,437],['L',-207,314],
+ ['C',-225,292,-224,269,-207,259],['C',-190,248,-173,260,-160,277],['L',-104,335],
+ ['L',-130,153],['C',-136,119,-130,91,-109,88],['C',-87,84,-75,105,-72,132],['L',-50,284],
+ ['L',-54,74],['C',-55,40,-42,18,-20,18],['C',1,18,13,37,13,65],['L',18,275],
+ ['L',35,92],['C',38,60,50,44,71,48],['C',92,51,98,71,94,101],['L',77,292],
+ ['L',111,175],['C',120,147,134,136,151,145],['C',168,153,171,170,164,195],['L',127,360],
+ ['C',120,399,107,436,89,468],['C',77,492,73,513,74,548],['L',77,646],['C',38,660,-24,660,-62,646]
+];
+function traceBreatheHand(ctx){
+ ctx.beginPath();
+ for(const [kind,...values]of BREATHE_HAND_PATH){if(kind==='M')ctx.moveTo(...values);else if(kind==='L')ctx.lineTo(...values);else ctx.bezierCurveTo(...values);}
+ ctx.closePath();
+}
+export function paintBreatheGuide(ctx,time=0,{x=0,y=0,scale=1,color='#fff'}={}){
+ const clock=Number.isFinite(time)?time:0,travel=Math.sin(clock*.85)*32;
+ ctx.save();ctx.translate(x+travel*scale,y);ctx.scale(scale,scale);ctx.translate(0,340);ctx.rotate(Math.sin(clock*.85)*.025);ctx.translate(0,-340);
+ ctx.strokeStyle=color;ctx.lineWidth=4.6;ctx.lineCap='round';ctx.lineJoin='round';
+ for(let variant=-1;variant<=1;variant++){ctx.save();ctx.translate(variant*11,variant*7);traceBreatheHand(ctx);ctx.stroke();ctx.restore();}
  ctx.restore();
 }

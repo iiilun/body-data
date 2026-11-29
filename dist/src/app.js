@@ -1,35 +1,36 @@
-import {dictionary,languages,locales} from './i18n.js?v=5.10.1';
-import {clamp,pointToScreen} from './math.js?v=5.10.1';
-import {DataService} from './data.js?v=5.10.1';
-import {Renderer,demoPose} from './renderer.js?v=5.10.1';
-import {BodyTracker} from './interaction.js?v=5.10.1';
-import {copy,icon,icons,experienceMetric,facts,displayYear} from './experience.js?v=5.10.1';
-import {Catalogue,words,vacantDefinitions} from './catalogue.js?v=5.10.1';
-import {sceneWords} from './scene-copy.js?v=5.10.1';
-import {previewHand} from './glass-model.js?v=5.10.1';
-import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=5.10.1';
-import {createTopicFace,faceLabel} from './cube-art.js?v=5.10.1';
-import {GestureCube,PoseGate,poseMatch,FACE_SCENES,preferredControlHand} from './controls.js?v=5.10.1';
-import {ArrivalView} from './arrival-view.js?v=5.10.1';
-import {UnfoldTransition} from './unfold-transition.js?v=5.10.1';
-import {UnfoldView} from './unfold-view.js?v=5.10.1';
-import {menuCubeSize} from './arrival.js?v=5.10.1';
-import {typeMetrics,vectorType} from './vector-type.js?v=5.10.1';
-import {poseInstructions,alignmentTitles,alignmentHints} from './onboarding-copy.js?v=5.10.1';
-import {freshPersonMask} from './camera-alignment.js?v=5.10.1';
-import {captureBriefing} from './briefing-snapshot.js?v=5.10.1';
-import {DwellTargets} from './gesture-targets.js?v=5.10.1';
-import {GestureToolbar} from './gesture-toolbar.js?v=5.10.1';
-import {PAGE_DURATIONS,pageProgress,pageCountdown} from './page-timing.js?v=5.10.1';
-import {DataDrag} from './data-drag.js?v=5.10.1';
-import {FullscreenControl,fullscreenElement} from './fullscreen-control.js?v=5.10.1';
-import {PrologueSequence} from './prologue.js?v=5.10.1';
-import {PrologueView} from './prologue-view.js?v=5.10.1';
-import {OPENING_FACTS,openingFacts} from './prologue-facts.js?v=5.10.1';
-import {prologueCopy} from './prologue-copy.js?v=5.10.1';
-const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),topics=['shelter','hold','space','thirst','offline','vacant'];
+import {dictionary,languages,locales} from './i18n.js?v=5.11.0';
+import {clamp,pointToScreen} from './math.js?v=5.11.0';
+import {DataService} from './data.js?v=5.11.0';
+import {Renderer,demoPose} from './renderer.js?v=5.11.0';
+import {BodyTracker} from './interaction.js?v=5.11.0';
+import {copy,icon,icons,experienceMetric,facts,displayYear} from './experience.js?v=5.11.0';
+import {Catalogue,words} from './catalogue.js?v=5.11.0';
+import {sceneWords} from './scene-copy.js?v=5.11.0';
+import {previewHand} from './glass-model.js?v=5.11.0';
+import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=5.11.0';
+import {createTopicFace,faceLabel} from './cube-art.js?v=5.11.0';
+import {GestureCube,PoseGate,poseMatch,FACE_SCENES,preferredControlHand} from './controls.js?v=5.11.0';
+import {ArrivalView} from './arrival-view.js?v=5.11.0';
+import {UnfoldTransition} from './unfold-transition.js?v=5.11.0';
+import {UnfoldView} from './unfold-view.js?v=5.11.0';
+import {menuCubeSize} from './arrival.js?v=5.11.0';
+import {typeMetrics,vectorType} from './vector-type.js?v=5.11.0';
+import {poseInstructions,alignmentTitles,alignmentHints,handAlignmentTitles,handAlignmentHints} from './onboarding-copy.js?v=5.11.0';
+import {breatheHandMatch} from './hand-alignment.js?v=5.11.0';
+import {freshPersonMask} from './camera-alignment.js?v=5.11.0';
+import {captureBriefing} from './briefing-snapshot.js?v=5.11.0';
+import {DwellTargets} from './gesture-targets.js?v=5.11.0';
+import {GestureToolbar} from './gesture-toolbar.js?v=5.11.0';
+import {PAGE_DURATIONS,pageProgress,pageCountdown} from './page-timing.js?v=5.11.0';
+import {DataDrag} from './data-drag.js?v=5.11.0';
+import {FullscreenControl,fullscreenElement} from './fullscreen-control.js?v=5.11.0';
+import {PrologueSequence} from './prologue.js?v=5.11.0';
+import {PrologueView} from './prologue-view.js?v=5.11.0';
+import {OPENING_FACTS,openingFacts} from './prologue-facts.js?v=5.11.0';
+import {prologueCopy} from './prologue-copy.js?v=5.11.0';
+const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),topics=['shelter','hold','space','thirst','offline','breathe'],requestedScene=params.get('scene')==='vacant'?'breathe':params.get('scene');
 const data=new DataService(),catalogue=new Catalogue(),renderer=new Renderer($('stage'));
-const ui={state:'arrival',entranceComplete:false,previewRequested:params.get('demo')==='1',scene:'',language:languages[params.get('lang')]?params.get('lang'):'en',demo:false,tracker:new BodyTracker(),cube:new GestureCube(),gate:new PoseGate(),pose:[],hands:[],mask:null,worker:null,stream:null,busy:false,visionReady:false,session:0,time:0,elapsed:0,introElapsed:0,guideElapsed:0,resultElapsed:0,lastFrame:performance.now(),lastInference:0,lastVideoTime:-1,inferenceMs:0,frameErrors:0,modelProgress:0,booting:false,errorType:null,metric:null,cards:[],introPage:0,mouse:null,pointerFist:false,dragging:false,gestureSeen:false,observer:{shelter:0,hold:0,space:0,thirst:0,offline:0,vacant:0},alignment:null,exitHold:0,loaded:false,statsKey:'',resultReason:'time'};
+const ui={state:'arrival',entranceComplete:false,previewRequested:params.get('demo')==='1',scene:'',language:languages[params.get('lang')]?params.get('lang'):'en',demo:false,tracker:new BodyTracker(),cube:new GestureCube(),gate:new PoseGate(),pose:[],hands:[],mask:null,worker:null,stream:null,busy:false,visionReady:false,session:0,time:0,elapsed:0,introElapsed:0,guideElapsed:0,resultElapsed:0,lastFrame:performance.now(),lastInference:0,lastVideoTime:-1,inferenceMs:0,frameErrors:0,modelProgress:0,booting:false,errorType:null,metric:null,cards:[],introPage:0,mouse:null,pointerFist:false,dragging:false,gestureSeen:false,observer:{shelter:0,hold:0,space:0,thirst:0,offline:0,breathe:0},alignment:null,exitHold:0,loaded:false,statsKey:'',resultReason:'time'};
 const sceneTransition=new UnfoldTransition({reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
 const unfoldView=new UnfoldView($('unfold-scene'));
 const prologueSequence=new PrologueSequence({reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches}),prologueView=new PrologueView($('prologue'));
@@ -65,7 +66,7 @@ function translate(){
  const hint=menuCopy[ui.language];$('menu-hint').innerHTML=icon('fist');$('menu-hint').append(document.createTextNode(ui.demo?hint.preview:hint.drag+' · '));if(!ui.demo){$('menu-hint').insertAdjacentHTML('beforeend',icon('palm'));$('menu-hint').append(document.createTextNode(hint.dwell));}
  updateCubeCaption();if(ui.state!=='scene-transition')fitCube();
  if(['briefing','result','scene-transition'].includes(ui.state)&&!ui.keepBriefing)renderBriefing();if(ui.state==='guide'){text('guide-title',ui.metric.title);text('guide-pose',poseInstructions[ui.language][ui.scene]);text('guide-action',ui.metric.action);}
- if(ui.state==='align'){text('align-title',alignmentTitles[ui.language]);text('align-action',poseInstructions[ui.language][ui.scene]);}
+ if(ui.state==='align'){text('align-title',(ui.scene==='breathe'?handAlignmentTitles:alignmentTitles)[ui.language]);text('align-action',poseInstructions[ui.language][ui.scene]);}
  if(ui.state==='active')renderContext();
  if(ui.state==='error'&&ui.errorType==='data'){text('error-title','DATA UNAVAILABLE.');text('error-message','Please check your connection and try again.');}
  else if(ui.state==='error'){text('error-title',ui.errorType==='camera'?d.cameraError:d.modelError);text('error-message',ui.errorType==='unsupported'?d.notSupported:ui.errorType==='camera'?d.cameraHelp:d.modelHelp);}
@@ -98,7 +99,7 @@ async function startCamera(){
  }catch(e){if(session===ui.session)error('camera',e);return;}
  if(session!==ui.session)return;
  try{
-  ui.worker=new Worker(new URL('../vision-worker.js?v=5.10.1',import.meta.url));
+  ui.worker=new Worker(new URL('../vision-worker.js?v=5.11.0',import.meta.url));
   const timeout=setTimeout(()=>{if(session===ui.session&&!ui.visionReady)error('model','Vision initialization timed out')},90000);
   ui.worker.onmessage=({data:r})=>{
    if(session!==ui.session)return;if(r.type==='progress'){ui.modelProgress=r.value;return;}
@@ -135,15 +136,15 @@ function renderBriefing(){
  let items=result&&renderer.result(ui.scene,ui.language,catalogue.rules,ui.cards)||shown.map(c=>({value:c.value,label:c.label+' · '+c.scope+' '+(c.yearText||c.year)}));
  const container=$('brief-facts');container.replaceChildren();container.classList.toggle('single',items.length===1);container.classList.toggle('triple',items.length===3);container.classList.toggle('quad',items.length===4);
  for(const fact of items){const div=document.createElement('div');div.className='brief-fact';const value=document.createElement('span');value.className='fact-value';value.textContent=fact.value;const label=document.createElement('p');label.className='fact-label';label.textContent=fact.label;div.append(value,label);container.append(div)}
- text('brief-unit','');$('brief-gesture').innerHTML=icon(ui.scene==='space'?'spread':ui.scene);
- text('brief-action',result?(ui.scene==='thirst'?sceneWords[ui.language].waterResult:m.note):m.action);text('brief-note',result?'':m.note);text('brief-source',result&&ui.scene==='thirst'?'WHO / UNICEF JMP · 2024':[...new Set(shown.map(c=>c.source))].join(' / '));requestAnimationFrame(refreshReading);
+ text('brief-unit',result&&ui.scene==='breathe'?sceneWords[ui.language].breatheResult:'');$('brief-gesture').innerHTML=icon(ui.scene==='space'?'spread':ui.scene);
+ text('brief-action',result?(ui.scene==='thirst'?sceneWords[ui.language].waterResult:ui.scene==='breathe'?sceneWords[ui.language].breatheResult:m.note):m.action);text('brief-note',result?'':m.note);text('brief-source',result&&ui.scene==='thirst'?'WHO / UNICEF JMP · 2024':[...new Set(shown.map(c=>c.source))].join(' / '));requestAnimationFrame(refreshReading);
 }
 function refreshReading(){fitFacts();if(ui.state==='briefing'&&unfoldView.isFullPage){ui.briefBitmap=captureBriefing($('briefing'),innerWidth,innerHeight);unfoldView.setBitmap(ui.briefBitmap);}}
 function fitFacts(){if($('briefing').hidden)return;const values=[...document.querySelectorAll('.fact-value')];if(!values.length)return;const ctx=document.createElement('canvas').getContext('2d');const base=Math.min(innerHeight*(values.length>2?.10:.15),innerWidth*.105,145);let size=base;ctx.font=`300 ${base}px ${ui.language==='ar'?'"Noto Sans Arabic",Arial,sans-serif':'"Helvetica Neue",Helvetica,Arial,sans-serif'}`;for(const el of values)if(el.parentElement.clientWidth)size=Math.min(size,base*el.parentElement.clientWidth*.97/Math.max(1,ctx.measureText(el.textContent).width));$('brief-facts').style.setProperty('--fact-size',Math.max(36,size)+'px');
  for(const el of values){const value=el.dataset.value||el.textContent;el.dataset.value=value;const px=parseFloat(getComputedStyle(el).fontSize),width=el.clientWidth/px*512,metrics=typeMetrics(value,{size:512,family:ui.language==='ar'?'"Noto Sans Arabic",Arial,sans-serif':'"Helvetica Neue",Helvetica,Arial,sans-serif',weight:300,tracking:-.045,row:1});const svg=vectorType(metrics,width,512);svg.removeAttribute('aria-hidden');svg.setAttribute('role','img');svg.setAttribute('aria-label',value);el.replaceChildren(svg);}
 }
 function guide(){ui.guideElapsed=0;setState('guide');}
-function align(){ui.gate.reset();renderer.cameraAlignment.reset();ui.alignment={ready:false,count:3,progress:0};setState('align');}
+function align(){ui.gate.reset();renderer.cameraAlignment.reset();renderer.handAlignment.reset();ui.alignment={ready:false,count:3,progress:0};setState('align');}
 function activate(){if(ui.state!=='align')return;ui.elapsed=ui.demo?clamp(Number(params.get('time')||0),0,44):0;renderer.reset(ui.scene);setState('active');text('announcement',ui.metric.action);}
 function finish(reason='time'){ui.resultReason=reason;ui.resultElapsed=0;ui.observer[ui.scene]++;setState('result');$('brief-progress').querySelector('i').style.width='0%';}
 function renderContext(){ui.statsKey='';text('context-unit',ui.metric.title);text('context-scope',sceneWords[ui.language].globalData+' · '+words[ui.language].variousYears);renderStats();}
@@ -159,13 +160,14 @@ function renderSources(){
   for(const card of cards){for(const s of [card.value+' · '+card.label,card.scope+' · '+(card.yearText||card.year)+(card.coverage?' · '+d.coverage+' '+card.coverage:'')]){const p=document.createElement('p');p.textContent=s;section.append(p)}const a=document.createElement('a');a.href=card.url;a.textContent=card.source;a.target='_blank';a.rel='noopener noreferrer';section.append(a);}
   if(scene==='vacant'){const p=document.createElement('p');p.textContent=sceneWords[ui.language].vacantDefinition;section.prepend(p);section.prepend(h);}
   if(scene==='thirst'){const p=document.createElement('p');p.textContent=sceneWords[ui.language].waterDefinition;section.prepend(p);section.prepend(h);}
+  if(scene==='breathe'){const p=document.createElement('p');p.textContent=sceneWords[ui.language].breatheDefinition;section.prepend(p);section.prepend(h);}
   list.append(section);
  }
 }
 async function sendFrame(now){
  const v=$('camera');if(!ui.visionReady||ui.busy||!ui.worker||v.readyState<2||document.hidden)return;if(now-ui.lastInference<Math.max(28,ui.inferenceMs*.85)||v.currentTime===ui.lastVideoTime)return;
  ui.busy=true;ui.lastInference=now;ui.lastVideoTime=v.currentTime;const session=ui.session;
- try{const bitmap=await createImageBitmap(v,{resizeWidth:480,resizeHeight:Math.round(480*v.videoHeight/v.videoWidth),resizeQuality:'low'});if(session!==ui.session||!ui.worker){bitmap.close();return;}ui.worker.postMessage({type:'frame',bitmap,timestamp:now,mode:['arrival','scanning','prologue'].includes(ui.state)||$('sources-dialog').open?'menu':ui.state==='align'?'align':'active'},[bitmap]);}catch(e){ui.busy=false;if(++ui.frameErrors>=5)error('model',e)}
+ try{const bitmap=await createImageBitmap(v,{resizeWidth:480,resizeHeight:Math.round(480*v.videoHeight/v.videoWidth),resizeQuality:'low'});if(session!==ui.session||!ui.worker){bitmap.close();return;}ui.worker.postMessage({type:'frame',bitmap,timestamp:now,mode:ui.scene==='breathe'?'hands':['arrival','scanning','prologue'].includes(ui.state)||$('sources-dialog').open?'menu':ui.state==='align'?'align':'active'},[bitmap]);}catch(e){ui.busy=false;if(++ui.frameErrors>=5)error('model',e)}
 }
 function coach(){ $('coach').hidden=true; }
 function screenHands(){
@@ -205,9 +207,13 @@ function tick(now){
    ui.hands=targets.map((p,i)=>({...previewHand(p.x,p.y,.05,i?-1:1),id:'glass-preview'+i,open:1,fist:false}));
    for(let i=0;i<2;i++)ui.pose[15+i]={...ui.pose[15+i],...ui.hands[i].landmarks[0],visibility:1};
   }
+  if(ui.scene==='breathe'){
+   const g=renderer.geometry(4/3),p=ui.mouse?{x:1-(ui.mouse.x-g.x)/g.width,y:(ui.mouse.y-g.y)/g.height}:{x:.5,y:.55},sample=previewHand(p.x,p.y,.075),dx=p.x-sample.x,dy=p.y-sample.y;
+   ui.hands=[{...sample,x:p.x,y:p.y,landmarks:sample.landmarks.map(q=>({...q,x:q.x+dx,y:q.y+dy})),id:'breathe-preview',open:1,fist:false,pinch:false,observed:true}];
+  }
  }
  else{ui.pose=ui.tracker.pose(now);ui.hands=ui.tracker.hands(now);}
- const present=ui.demo||now-ui.tracker.lastBody<650;if(ui.stream&&!ui.demo)sendFrame(now);
+ const present=ui.demo||(ui.scene==='breathe'?ui.state==='active'||ui.hands.some(h=>h.observed!==false):now-ui.tracker.lastBody<650);if(ui.stream&&!ui.demo)sendFrame(now);
  const pointers=screenHands();arrival.setInputReady(ui.demo||ui.visionReady);
  if(ui.state==='arrival'){
   $('camera-startup').hidden=ui.demo||ui.visionReady;$('camera-startup').querySelector('i').style.width=Math.max(5,ui.modelProgress*100)+'%';
@@ -233,9 +239,9 @@ function tick(now){
   ui.guideElapsed+=pageDt;text('guide-count',new Intl.NumberFormat(locales[ui.language]).format(Math.max(1,pageCountdown('guide',ui.guideElapsed))));document.querySelector('.guide-progress i').style.width=pageProgress('guide',ui.guideElapsed)*100+'%';if(ui.guideElapsed>=PAGE_DURATIONS.guide&&!(ui.demo&&params.get('guide')==='1'))align();
  }else if(ui.state==='align'){
   const aspect=ui.demo?4/3:$('camera').videoWidth/$('camera').videoHeight||16/9,g=renderer.geometry(aspect),pose=ui.pose.map(p=>{const q=pointToScreen(p,g);return {...p,x:q.x/innerWidth,y:q.y/innerHeight}});
-  const visibleMask=ui.demo?!!renderer.cameraAlignment.previewMask:freshPersonMask(ui.mask,now),match=ui.demo?{ready:params.get('ready')==='1'||params.get('frame')!=='1'}:poseMatch(ui.scene,pose);
+  const handsOnly=ui.scene==='breathe',visibleMask=handsOnly?true:ui.demo?!!renderer.cameraAlignment.previewMask:freshPersonMask(ui.mask,now),match=ui.demo?{ready:params.get('ready')==='1'||params.get('frame')!=='1'}:handsOnly?breatheHandMatch(renderer.handPoints({g,hands:ui.hands}),innerWidth,innerHeight):poseMatch(ui.scene,pose);
   ui.alignment=ui.gate.update(ui.demo&&params.get('frame')==='1'?0:pageDt,{...match,ready:match.ready&&visibleMask},present);if(document.body.dataset.poseReady!==String(ui.alignment.ready))document.body.dataset.poseReady=String(ui.alignment.ready);
-  text('countdown',ui.alignment.ready?new Intl.NumberFormat(locales[ui.language]).format(ui.alignment.count):'');text('align-status',ui.alignment.ready?words[ui.language].holdPose:alignmentHints[ui.language]);
+  text('countdown',ui.alignment.ready?new Intl.NumberFormat(locales[ui.language]).format(ui.alignment.count):'');text('align-status',ui.alignment.ready?words[ui.language].holdPose:(handsOnly?handAlignmentHints:alignmentHints)[ui.language]);
   document.querySelector('.alignment-progress i').style.width=ui.alignment.progress*100+'%';
   if(ui.alignment.done)activate();
  }else if(ui.state==='active'){
@@ -284,7 +290,7 @@ async function loadData(){
   for(let i=0;i<Math.max(...groups.map(group=>group.length));i++)for(const group of groups)if(group[i])entranceCards.push(group[i]);
   arrival.load(entranceCards);
   // Explicit scene links are camera-free inspection shortcuts.
-  if(params.get('demo')==='1'&&topics.includes(params.get('scene'))){ui.entranceComplete=true;preview();openBriefing(params.get('scene'));if(params.get('step')==='guide')guide();if(params.get('step')==='align')align();}
+  if(params.get('demo')==='1'&&topics.includes(requestedScene)){ui.entranceComplete=true;preview();openBriefing(requestedScene);if(params.get('step')==='guide')guide();if(params.get('step')==='align')align();}
   else if(ui.state!=='error'&&!ui.demo&&!ui.booting&&!ui.stream)startCamera();
  }catch(e){error('data',e);}
 }

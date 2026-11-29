@@ -46,16 +46,16 @@ test('large hand motion restarts dwell while small tracking jitter preserves it'
  assert.equal(cube.update(1/60,[{...palm,x:.58}],0).progress,0);
 });
 test('reference symbols cover all six faces and long translated labels fit inside the frame',()=>{
- assert.deepEqual(Object.keys(TOPIC_PATHS).sort(),[...FACE_SCENES].sort());assert.equal(FACE_STROKE,8);assert.equal(faceLabel('shelter','en','SHELTER'),'SHELTERS');assert.equal(faceLabel('shelter','zh','遮蔽'),'遮蔽');
+ for(const scene of FACE_SCENES)assert.ok(TOPIC_PATHS[scene],scene);assert.ok(TOPIC_PATHS.vacant,'archived vacancy icon remains available');assert.equal(FACE_STROKE,8);assert.equal(faceLabel('shelter','en','SHELTER'),'SHELTERS');assert.equal(faceLabel('shelter','zh','遮蔽'),'遮蔽');
  for(const [lang,name]of Object.entries({en:'SHELTERS',zh:'遮蔽',es:'INCOMUNICACIÓN',fr:'DÉCONNEXION',ja:'住まい',ko:'피난처',ar:'مأوى'})){
   const measure=(text,font)=>[...text].length*font*.6,size=fitFaceLabel(name,measure);assert.ok(size>0&&size<=72);assert.ok(measure(name,size)<=432+1e-8);assert.ok(menuCopy[lang].dwell);
  }
 });
-test('non-SPACE background renderers retain the shared dense type scale and tight tracking',()=>{
+test('shared dense background renderers retain their type scale and tight tracking',()=>{
  const cards=[{value:'1.16B',label:'PEOPLE IN SLUMS',scope:'WORLD',year:2024}],{font,row}=backgroundType(720),flow=new DataFlow(),space=new SilhouetteType(),measure=s=>s.length*font*.5;
  flow.build(1280,620,font,cards,measure);space.build(1280,620,font,row,cards,measure);assert.equal(flow.lanes.length,space.rows.length);assert.ok(flow.lanes.length>25);
  assert.equal(flow.lanes[1].y-flow.lanes[0].y,row);assert.ok(flow.lanes[0].items[1].x<flow.lanes[0].items[0].width);
- for(const scene of FACE_SCENES.filter(s=>s!=='space')){
+ for(const scene of FACE_SCENES.filter(s=>!['space','breathe'].includes(s))){
   let seen;const context={font:'',measureText:()=>({width:8})};Renderer.prototype.flowFacts.call({ctx:context,type(){context.font=`300 ${font}px Helvetica`;},flow:{draw(_ctx,options){seen=options;}}},{height:720,width:1280,cards,elapsed:2,footerHeight:100,scene});assert.equal(seen.font,font,scene);assert.equal(seen.height,720,scene+' fills the viewport regardless of legacy footer settings');
  }
 });

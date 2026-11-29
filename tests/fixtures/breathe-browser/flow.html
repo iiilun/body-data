@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>BREATHE render check</title><link rel="stylesheet" href="../style.css">
+<style>html,body{margin:0;background:#000;color:#fff;font:12px Helvetica}canvas{display:block}pre{position:fixed;left:12px;bottom:12px;background:#000d;padding:12px;white-space:pre-wrap}</style>
+<canvas></canvas><pre>Running conserved two-hand flow and actual Canvas rendering…</pre>
+<script type="module">
+import {BreatheSurface} from '../src/breathe-renderer.js';
+import {Catalogue} from '../src/catalogue.js';
+const facts=await fetch('../assets/global-facts.json').then(r=>r.json()),catalogue=new Catalogue();catalogue.global=facts.cards;
+const lang=new URLSearchParams(location.search).get('lang')||'en',cards=catalogue.cards('breathe',lang),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),surface=new BreatheSurface(),status=document.querySelector('pre');
+if(lang==='ar')await document.fonts.load('14px "Noto Sans Arabic"');await document.fonts.ready;
+canvas.width=1280;canvas.height=720;const samples=[],frameTimes=[];let frame=0,last=performance.now();
+function tick(now){
+ const dt=Math.min(.08,(now-last)/1000);last=now;frameTimes.push(dt*1000);const time=frame/60,hands=time<1?[]:[{id:'right',x:640+Math.sin(time*1.2)*420,y:360+Math.sin(time*.8)*160,open:1,observed:true},...(time>3&&time<7?[{id:'left',x:640-Math.sin(time*1.1)*350,y:360-Math.sin(time)*200,open:1,observed:true}]:[])];
+ const start=performance.now();surface.draw(ctx,{width:1280,height:720,dt,elapsed:time+11,cards,lang,rules:facts.interactionRules},hands);samples.push(performance.now()-start);
+ if(++frame<600)requestAnimationFrame(tick);else{
+  samples.sort((a,b)=>a-b);const valid=surface.flow.particles.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)),summary=surface.flow.summary(),p95=samples[Math.floor(samples.length*.95)],mean=samples.reduce((a,b)=>a+b,0)/samples.length;
+  status.textContent=(valid&&summary.particles>0?'PASS':'FAIL')+'\n600 actual Canvas frames · '+lang+'\nDraw mean '+mean.toFixed(2)+' ms · p95 '+p95.toFixed(2)+' ms\nObserved rAF '+(1000/(frameTimes.slice(1).reduce((a,b)=>a+b,0)/(frameTimes.length-1))).toFixed(1)+' fps\n'+JSON.stringify(summary);
+ }
+}
+requestAnimationFrame(tick);
+</script></html>

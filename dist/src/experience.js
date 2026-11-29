@@ -1,4 +1,4 @@
-import {dictionary,number,compact,countryName,locales} from './i18n.js?v=5.10.1';
+import {dictionary,number,compact,countryName,locales} from './i18n.js?v=5.11.0';
 
 export const copy={
  en:{menuHint:'MOVE A HAND TO AN ICON. HOLD TO SELECT.',begin:'BEGIN',handsHint:'BRING YOUR HANDS INTO VIEW',bodyHint:'STEP INTO VIEW',ready:'HOLD THIS GESTURE TO BEGIN',shelterTopic:'HEAT & EMISSIONS',holdTopic:'UNPAID CARE',spaceTopic:'ROOM TO LIVE',shadeAction:'RAISE A HAND. MAKE SHADE.',holdAction:'OPEN YOUR ARMS. CATCH THE NUMBERS.',spaceAction:'SPREAD YOUR HANDS. MAKE ROOM.',shadeNote:'The counter estimates emissions during your time here.',holdNote:'The two arms carry the unpaid-care workload of women and men.',careNoteSolo:'Average unpaid care hours per woman, per day.',spaceNote:'Push the numbers apart. They settle back: housing pressure persists.',catchHint:'CATCH WITH YOUR FOREARMS · TILT TO LET GO',spaceHint:'MOVE YOUR PALMS TO OPEN THE FIELD',report:'REPORT',hour:'h',day:'day',perSecond:'/ s',total:'TOTAL',available:'AVAILABLE REGIONS',intro:'THE DATA',previewHelp:'PREVIEW · MOVE THE POINTER TO EXPLORE',touch:'HOLD TO ENTER'},
@@ -50,6 +50,9 @@ export function displayYear(m,lang){
   if(typeof m.year==='number')return new Intl.NumberFormat(locales[lang],{useGrouping:false}).format(m.year)+(m.publication?' · '+copy[lang].report:'');
   return String(m.year||'');
 }
+icons.breathe='<path d="M8 20h27c11 0 11-13 3-13-5 0-7 3-7 7M5 32h44c10 0 10-12 2-12M12 44h23c11 0 11 13 3 13-5 0-7-3-7-7"/>';
+const breatheTopics={en:'AIR WE SHARE',zh:'共用的空氣',es:'EL AIRE QUE COMPARTIMOS',fr:'L’AIR EN COMMUN',ja:'ともに吸う空気',ko:'함께 마시는 공기',ar:'الهواء الذي نتشاركه'};
+for(const [lang,breatheTopic]of Object.entries(breatheTopics))copy[lang].breatheTopic=breatheTopic;
 const v4Notes={
  en:['Raise a hand to protect the pixels below. Sweep to push back the heat.','Each figure names a different part of unpaid care. Carry it with your arms.','The type makes way for you, while your body gradually loses room.'],
  zh:['抬手保護下方的像素，揮手推回熱浪。','每一組標題與數據，呈現無酬照顧不同的負擔。','文字為身體讓路，身體卻逐漸失去空間。'],
