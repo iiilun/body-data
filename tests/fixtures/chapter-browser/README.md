@@ -1,0 +1,3 @@
+# Chapter motion browser check
+
+Temporarily copy `chapter.html` to `dist/qa/chapter.html`, serve the site, and open `/qa/chapter.html`. It runs the complete production timeline and renderer with the real Matter engine, requires both captions to be struck, checks phase order and finite geometry, and reports actual animation cadence plus mean/p95 draw cost. The default tests HOLD's long count followed by a short decimal. `?scene=breathe&lang=ar` checks Arabic captions and the densest short-number pile; `?mode=intro&scene=space&lang=zh` checks the story, impact and completion; `?reduce=1` checks the static accessible ending. These checks use sourced data and no camera. Remove the temporary served files before release.

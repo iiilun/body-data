@@ -7,12 +7,13 @@
   <meta name="description" content="An interactive study of heat, care, and the space a body needs.">
   <title>BODY / DATA</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23111' d='M0 0h64v64H0z'/%3E%3Ctext x='8' y='49' fill='white' font-family='Helvetica,Arial' font-size='49' font-weight='900'%3EB%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=5.11.1">
-  <link rel="stylesheet" href="./gesture-ui.css?v=5.11.1">
-  <link rel="stylesheet" href="./progress-ui.css?v=5.11.1">
-  <link rel="stylesheet" href="./control-layout.css?v=5.11.1">
-  <link rel="stylesheet" href="./cube-art.css?v=5.11.1">
-  <link rel="stylesheet" href="./prologue.css?v=5.11.1">
+  <link rel="stylesheet" href="./style.css?v=5.12.0">
+  <link rel="stylesheet" href="./gesture-ui.css?v=5.12.0">
+  <link rel="stylesheet" href="./progress-ui.css?v=5.12.0">
+  <link rel="stylesheet" href="./control-layout.css?v=5.12.0">
+  <link rel="stylesheet" href="./cube-art.css?v=5.12.0">
+  <link rel="stylesheet" href="./prologue.css?v=5.12.0">
+  <link rel="stylesheet" href="./chapter.css?v=5.12.0">
 </head>
 <body data-state="arrival" data-theme="menu">
   <canvas id="stage" aria-label="Interactive artwork"></canvas>
@@ -23,6 +24,7 @@
     </div>
   </header>
   <main>
+    <section id="chapter" hidden aria-label="BODY / DATA"></section>
     <section id="prologue" hidden aria-label="BODY / DATA"></section>
     <section id="arrival" class="arrival" aria-labelledby="arrival-title" data-phase="data">
       <h1 id="arrival-title" class="sr-only">Choose your language</h1>
@@ -52,13 +54,6 @@
       <h2 id="scan-title">A BODY<br>IN VIEW.</h2>
       <div class="scan-progress"><div id="scan-progress-fill"></div></div>
     </div>
-    <section id="briefing" class="briefing" hidden>
-      <div class="brief-heading"><span id="brief-symbol"></span><h2 id="brief-title"></h2><p id="brief-scope"></p></div>
-      <div id="brief-facts" class="brief-facts"></div>
-      <p id="brief-unit" class="brief-unit"></p>
-      <div class="brief-bottom"><div class="brief-instruction"><span id="brief-gesture"></span><div><p id="brief-action"></p><p id="brief-note"></p></div></div><div id="brief-progress" aria-hidden="true"><i></i></div></div>
-      <p id="brief-source" class="brief-source"></p>
-    </section>
     <section id="motion-guide" class="motion-guide" hidden aria-labelledby="guide-title"><h2 id="guide-title"></h2><div class="guide-copy"><p id="guide-pose"></p><p id="guide-action"></p></div><strong id="guide-count"></strong><div class="guide-progress" aria-hidden="true"><i></i></div></section>
     <section id="alignment" class="alignment" hidden><h2 id="align-title"></h2><p id="align-action"></p><strong id="countdown" aria-live="polite"></strong><p id="align-status" role="status"></p><div class="alignment-progress" aria-hidden="true"><i></i></div></section>
     <div id="error" class="error-screen" hidden role="alert">
@@ -90,6 +85,6 @@
   </dialog>
   <div id="announcement" class="sr-only" aria-live="polite"></div>
   <script src="./vendor/matter.min.js"></script>
-  <script type="module" src="./src/app.js?v=5.11.1"></script>
+  <script type="module" src="./src/app.js?v=5.12.0"></script>
 </body>
 </html>

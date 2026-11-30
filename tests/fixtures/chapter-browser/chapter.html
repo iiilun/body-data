@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Chapter motion check</title><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../chapter.css"><style>pre{position:fixed;z-index:200;left:12px;bottom:32px;margin:0;padding:12px;color:#fff;background:#000d;font:12px monospace;white-space:pre-wrap;pointer-events:none}</style><section id="chapter"></section><pre>Running the complete two-fact ending…</pre><script src="../vendor/matter.min.js"></script><script type="module">
+import {ChapterView} from '../src/chapter-view.js';
+import {chapterCopy,resolveChapterFacts} from '../src/chapter-copy.js';
+import {Catalogue} from '../src/catalogue.js';
+const params=new URLSearchParams(location.search),scene=params.get('scene')||'hold',language=params.get('lang')||'en',mode=params.get('mode')||'outro',reducedMotion=params.get('reduce')==='1',status=document.querySelector('pre');
+const catalogue=new Catalogue();catalogue.global=(await fetch('../assets/global-facts.json').then(r=>r.json())).cards;
+if(language==='ar')await document.fonts.load('14px "Noto Sans Arabic"');await document.fonts.ready;
+const view=new ChapterView(document.querySelector('#chapter'),{reducedMotion}),facts=resolveChapterFacts(catalogue.cards(scene,language),scene,mode==='intro'?'intro':'outro');
+if(mode==='intro')view.startIntro({scene,language,text:chapterCopy[language][scene],facts});else view.startOutro({scene,language,facts});
+let last=performance.now(),frames=0,finite=true;const samples=[],cadence=[],seen=new Set(),struck=new Set();
+function tick(now){
+ const dt=Math.max(0,Math.min(.055,(now-last)/1000));last=now;const start=performance.now(),snapshot=view.update(dt);samples.push(performance.now()-start);cadence.push(dt);frames++;seen.add(snapshot.index+':'+snapshot.phase);
+ const summary=view.pile.summary();if(summary.labelStruck)struck.add(snapshot.index);finite&&=view.pile.items.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
+ if(!snapshot.done){requestAnimationFrame(tick);return;}
+ samples.sort((a,b)=>a-b);const expected=mode==='intro'?['0:story','0:impact']:facts.flatMap((_,i)=>['label','pour','hold','drain'].map(phase=>i+':'+phase)),passed=finite&&expected.every(phase=>seen.has(phase))&&(mode==='intro'||reducedMotion||struck.size===2);
+ status.textContent=(passed?'PASS':'FAIL')+' · '+scene+' · '+language+(reducedMotion?' · reduced motion':'')+'\n'+frames+' real browser frames · '+(frames/cadence.reduce((a,b)=>a+b,0)).toFixed(1)+' fps\nDraw mean '+(samples.reduce((a,b)=>a+b,0)/frames).toFixed(2)+' ms · p95 '+samples[Math.floor(samples.length*.95)].toFixed(2)+' ms\n'+[...seen].join(' → ')+'\nCaption collisions '+[...struck].join(', ')+' · material left '+summary.count;
+}
+requestAnimationFrame(tick);
+</script></html>

@@ -1,4 +1,5 @@
-export const PAGE_DURATIONS=Object.freeze({briefing:6,guide:6,align:3,result:7});
+// Story and data-pile timing live in ChapterSequence; pose pages retain clocks.
+export const PAGE_DURATIONS=Object.freeze({guide:6,align:3});
 const clock=elapsed=>{const value=Number(elapsed??0);return Number.isNaN(value)?0:value;};
 export function pageProgress(page,elapsed){
  const duration=PAGE_DURATIONS[page];if(!duration)return 0;
