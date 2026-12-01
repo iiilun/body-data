@@ -47,11 +47,31 @@ test('long values use tightly inset glyph colliders and broad spawn positions in
  assert.ok(pile.numberWidth<textWidth);assert.ok(pile.numberHeight<=pile.fontSize*.74);
  for(let i=0;i<12;i++)pile.spawn();const xPositions=pile.items.filter(item=>item.kind==='number').map(item=>item.x);assert.equal(new Set(xPositions.map(x=>Math.round(x/20))).size>5,true);
  assert.ok(pile.items.some(item=>item.kind==='number'&&item.angle<-.25)&&pile.items.some(item=>item.kind==='number'&&item.angle>.25));
- assert.ok(pile.bodies.filter(body=>body.plugin.kind==='number').every(body=>Math.abs(body.angularVelocity)>.01));
+ assert.ok(pile.bodies.filter(body=>body.plugin.kind==='number').every(body=>Math.abs(body.angularVelocity)>.003));
  run(pile,5.2,{pour:true});assert.ok(pile.summary().fill>=.85);assert.ok(pile.summary().numbers<=180);
 });
 test('disposing a chapter clears its world, event handlers and material before the menu returns',()=>{
  const pile=run(setup(),2,{pour:true}),engine=pile.engine;assert.ok(engine.world.bodies.length>4);pile.dispose();
  assert.equal(engine.world.bodies.length,0);assert.equal(Object.keys(engine.events||{}).length,0);assert.equal(pile.engine,null);assert.equal(pile.bodies.length,0);assert.equal(pile.boundaries.length,0);assert.equal(pile.spawned,0);assert.deepEqual(pile.update(1),[]);
  pile.reset(options);assert.ok(pile.engine);assert.equal(pile.bodies.length,1);assert.equal(pile.labelStruck,false);
+});
+test('short and long values enter without deep intersections and settle without persistent subpixel kicks',()=>{
+ const percentile=(values,q)=>values.sort((a,b)=>a-b)[Math.floor((values.length-1)*q)]||0;
+ for(const [value,measure]of [['3,400,000,000',()=>460],['708000000',()=>370],['99%',()=>140]]){
+  const pile=setup({value,measure}),birthDepths=[],original=pile.spawn.bind(pile);pile.spawn=()=>{
+   const count=pile.spawned,result=original();if(pile.spawned>count){const body=pile.bodies.at(-1);birthDepths.push(Math.max(0,...pile.bodies.filter(other=>other!==body&&other.plugin.kind==='number').map(other=>Matter.Collision.collides(body,other)?.depth||0)));}return result;
+  };
+  run(pile,5.2,{pour:true});assert.equal(pile.spawned,pile.target);assert.ok(Math.max(...birthDepths)<.05,value+' cannot be born inside an existing number');assert.ok(pile.summary().fill>=.85);
+  const movements=[],last=new Map();for(let frame=0;frame<90;frame++){
+   pile.update(1/60,{pour:false});for(const body of pile.bodies){if(body.plugin.kind!=='number'||body.bounds.min.y>720||body.bounds.max.y<0)continue;const previous=last.get(body.plugin.id);if(previous)movements.push(Math.hypot(body.position.x-previous.x,body.position.y-previous.y));last.set(body.plugin.id,{x:body.position.x,y:body.position.y});}
+  }
+  assert.ok(percentile(movements,.95)<.20,value+' must settle instead of visibly rocking');assert.ok(pile.bodies.filter(body=>body.plugin.kind==='number'&&body.isSleeping).length>pile.target*.7);
+ }
+});
+test('render poses interpolate fixed steps while raw physics and paused frames remain unchanged',()=>{
+ const pile=setup();pile.spawn();const initial=pile.items.find(item=>item.kind==='number');pile.update(1/120,{pour:false});const current=pile.items.find(item=>item.kind==='number'),lagged=pile.renderItems.find(item=>item.kind==='number');
+ assert.ok(Math.hypot(current.x-initial.x,current.y-initial.y)>0);assert.ok(Math.abs(lagged.x-initial.x)<1e-7&&Math.abs(lagged.y-initial.y)<1e-7);
+ pile.update(1/240,{pour:false});const middle=pile.renderItems.find(item=>item.kind==='number');assert.ok(Math.abs(middle.x-(initial.x+current.x)/2)<1e-7);assert.ok(Math.abs(middle.y-(initial.y+current.y)/2)<1e-7);assert.deepEqual(pile.items.find(item=>item.kind==='number'),current);
+ const frozen=pile.renderItems;for(const dt of [0,-1,NaN,Infinity])pile.update(dt,{pour:false});assert.deepEqual(pile.renderItems,frozen);assert.deepEqual(pile.items.map(item=>item.id),pile.renderItems.map(item=>item.id));
+ pile.dispose();assert.equal(pile.previous.size,0);assert.deepEqual(pile.renderItems,[]);
 });

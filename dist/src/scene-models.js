@@ -1,4 +1,4 @@
-import {clamp,lerp,hash} from './math.js?v=5.12.1';
+import {clamp,lerp,hash} from './math.js?v=5.12.2';
 
 export function materialKey(cell,pose){
  if(!pose?.[11]||!pose?.[12])return cell.id;

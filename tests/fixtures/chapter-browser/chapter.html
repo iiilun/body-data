@@ -6,14 +6,17 @@ const params=new URLSearchParams(location.search),scene=params.get('scene')||'ho
 const catalogue=new Catalogue();catalogue.global=(await fetch('../assets/global-facts.json').then(r=>r.json())).cards;
 if(language==='ar')await document.fonts.load('14px "Noto Sans Arabic"');await document.fonts.ready;
 const view=new ChapterView(document.querySelector('#chapter'),{reducedMotion}),facts=resolveChapterFacts(catalogue.cards(scene,language),scene,mode==='intro'?'intro':'outro');
+let fills=0,images=0;const originalFill=view.ctx.fillText.bind(view.ctx),originalImage=view.ctx.drawImage.bind(view.ctx);view.ctx.fillText=(...args)=>{fills++;return originalFill(...args);};view.ctx.drawImage=(...args)=>{images++;return originalImage(...args);};
 if(mode==='intro')view.startIntro({scene,language,text:chapterCopy[language][scene],facts});else view.startOutro({scene,language,facts});
-let last=performance.now(),frames=0,finite=true;const samples=[],cadence=[],seen=new Set(),struck=new Set();
+let last=performance.now(),frames=0,finite=true;const samples=[],cadence=[],seen=new Set(),struck=new Set(),bins=new Map();
 function tick(now){
- const dt=Math.max(0,Math.min(.055,(now-last)/1000));last=now;const start=performance.now(),snapshot=view.update(dt);samples.push(performance.now()-start);cadence.push(dt);frames++;seen.add(snapshot.index+':'+snapshot.phase);
+ const wall=Math.max(.0001,(now-last)/1000),dt=Math.min(.055,wall);last=now;fills=0;images=0;const start=performance.now(),snapshot=view.update(dt),cost=performance.now()-start;samples.push(cost);cadence.push(wall);frames++;seen.add(snapshot.index+':'+snapshot.phase);
+ if(['pour','hold','drain'].includes(snapshot.phase)){if(!bins.has(snapshot.index))bins.set(snapshot.index,{samples:[],wall:0,fills:0,images:0});const bin=bins.get(snapshot.index);bin.samples.push(cost);bin.wall+=wall;bin.fills+=fills;bin.images+=images;}
  const summary=view.pile.summary();if(summary.labelStruck)struck.add(snapshot.index);finite&&=view.pile.items.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
  if(!snapshot.done){requestAnimationFrame(tick);return;}
  samples.sort((a,b)=>a-b);const expected=mode==='intro'?['0:story','0:impact']:facts.flatMap((_,i)=>['label','pour','hold','drain'].map(phase=>i+':'+phase)),passed=finite&&expected.every(phase=>seen.has(phase))&&(mode==='intro'||reducedMotion||struck.size===2);
- status.textContent=(passed?'PASS':'FAIL')+' · '+scene+' · '+language+(reducedMotion?' · reduced motion':'')+'\n'+frames+' real browser frames · '+(frames/cadence.reduce((a,b)=>a+b,0)).toFixed(1)+' fps\nDraw mean '+(samples.reduce((a,b)=>a+b,0)/frames).toFixed(2)+' ms · p95 '+samples[Math.floor(samples.length*.95)].toFixed(2)+' ms\n'+[...seen].join(' → ')+'\nCaption collisions '+[...struck].join(', ')+' · material left '+summary.count;
+ const factsReport=[...bins].map(([index,bin])=>{bin.samples.sort((a,b)=>a-b);const n=bin.samples.length;return 'Fact '+(index+1)+' · '+facts[index].value+' · '+(n/bin.wall).toFixed(1)+' fps · draw p95 '+bin.samples[Math.floor(n*.95)].toFixed(2)+' ms · fillText '+(bin.fills/n).toFixed(1)+'/frame · drawImage '+(bin.images/n).toFixed(1)+'/frame';});
+ status.textContent=(passed?'PASS':'FAIL')+' · '+scene+' · '+language+(reducedMotion?' · reduced motion':'')+'\n'+frames+' real browser frames · '+(frames/cadence.reduce((a,b)=>a+b,0)).toFixed(1)+' fps\nDraw mean '+(samples.reduce((a,b)=>a+b,0)/frames).toFixed(2)+' ms · p95 '+samples[Math.floor(samples.length*.95)].toFixed(2)+' ms\n'+factsReport.join('\n')+'\n'+[...seen].join(' → ')+'\nCaption collisions '+[...struck].join(', ')+' · material left '+summary.count;
 }
 requestAnimationFrame(tick);
 </script></html>
