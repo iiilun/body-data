@@ -23,7 +23,8 @@ test('the opening and two closing facts retain source provenance and complete tr
    assert.ok(card.unit||['percent','ratio','hours'].includes(card.format),id);for(const language of languages)assert.ok(card.labels[language]);
   }
  }
- const air=CHAPTER_FACT_IDS.breathe.outro.map(id=>source.cards.find(card=>card.id===id));assert.equal(air[0].format,'percent');assert.equal(air[0].year,2019);assert.equal(air[1].measureType,'health-guideline');assert.equal(air[1].year,2021);assert.equal(air[1].unit,'µg/m³');
+ assert.deepEqual(CHAPTER_FACT_IDS.shelter.intro,['shelter-world-heat-mortality-2000-2019']);assert.deepEqual(CHAPTER_FACT_IDS.shelter.outro,['shelter-world-heat-mortality-2000-2019','shelter-world-heat-injuries-2020']);
+ const air=CHAPTER_FACT_IDS.breathe.outro.map(id=>source.cards.find(card=>card.id===id));assert.equal(air[0].measureType,'attributable-deaths');assert.equal(air[0].value,6700000);assert.equal(air[0].year,2019);assert.equal(air[1].measureType,'child-attributable-deaths');assert.equal(air[1].year,2021);assert.equal(air[1].value,309000);
 });
 
 test('selection uses the same observations across languages without stripping their localized identity',()=>{

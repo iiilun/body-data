@@ -1,9 +1,18 @@
-import {clamp} from './math.js?v=5.12.2';
+import {clamp} from './math.js?v=5.13.0';
 
 export const LANGUAGE_CUBES=[
  {id:'en',name:'ENGLISH'}, {id:'es',name:'ESPAÑOL'}, {id:'fr',name:'FRANÇAIS'},
  {id:'zh',name:'繁體中文'}, {id:'ja',name:'日本語'}, {id:'ko',name:'한국어'}, {id:'ar',name:'العربية'}
 ];
+export const LANGUAGE_HINTS={
+ en:'ONE HAND · HOLD 3s OR GRAB A CUBE TO CHOOSE YOUR LANGUAGE',
+ es:'UNA MANO · MANTÉN 3 s O AGARRA UN CUBO PARA ELEGIR IDIOMA',
+ fr:'UNE MAIN · RESTEZ 3 s OU SAISISSEZ UN CUBE POUR CHOISIR LA LANGUE',
+ zh:'單手停留 3 秒，或抓取方塊選擇語言',
+ ja:'片手を3秒かざす、またはキューブをつかんで言語を選ぶ',
+ ko:'한 손을 3초간 머무르거나 큐브를 잡아 언어를 선택하세요',
+ ar:'بيد واحدة، اثبت ٣ ثوانٍ أو أمسك مكعباً لاختيار اللغة'
+};
 export const ease=t=>{t=clamp(t);return t*t*t*(t*(t*6-15)+10);};
 export const menuCubeSize=width=>width<=700?clamp(width*.5,210,300):clamp(width*.29,230,420);
 
@@ -30,16 +39,16 @@ export class ArrivalSequence{
 
 export function languageLayout(width,height){
  const portrait=width/height<1.1;
- const points=portrait?[[.27,.13],[.73,.13],[.27,.35],[.73,.35],[.27,.57],[.73,.57],[.5,.8]]:
+ const points=portrait?[[.27,.12],[.73,.12],[.27,.36],[.73,.36],[.27,.60],[.73,.60],[.5,.84]]:
   [[.23,.25],[.5,.22],[.77,.25],[.13,.65],[.375,.68],[.625,.65],[.87,.68]];
- const size=portrait?Math.min(width*.16,height*.11,105):Math.min(width*.09,height*.15,140);
+ const size=portrait?Math.min(width*.20,height*.118,125):Math.min(width*.108,height*.18,170);
  return points.map(([x,y],i)=>({x:x*width,y:y*height,size,pitch:-19+i%3*5,yaw:-29+i*7,roll:-7+(i%3-1)*4}));
 }
 
 export function floatingCube(base,index,time,reducedMotion=false){
  if(reducedMotion)return {...base};
- return {...base,x:base.x+Math.sin(time*.31+index*1.7)*7,y:base.y+Math.sin(time*.45+index*1.3)*10,
-  pitch:base.pitch+Math.sin(time*.23+index)*6,yaw:base.yaw+Math.sin(time*.19+index)*13};
+ return {...base,x:base.x+Math.sin(time*.47+index*1.7)*15,y:base.y+Math.sin(time*.59+index*1.3)*20,
+  pitch:base.pitch+Math.sin(time*.33+index)*11,yaw:base.yaw+Math.sin(time*.29+index)*27,roll:base.roll+Math.sin(time*.24+index)*4};
 }
 
 export function mergeCube(from,chosen,index,selectedIndex,progress,width,height){

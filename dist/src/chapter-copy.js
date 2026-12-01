@@ -61,12 +61,12 @@ export const chapterCopy={
 // Preserve each source card's label, geography, unit and observation year.
 // The BREATHE guideline is deliberately separate from the prevalence estimate.
 export const CHAPTER_FACT_IDS={
- shelter:{intro:['shelter-world-warming-2025'],outro:['shelter-world-heat-workers-2020','shelter-world-heat-injuries-2020']},
- hold:{intro:['hold-world-time-ratio-2023'],outro:['hold-world-women-excluded-2023','hold-world-time-ratio-2023']},
+ shelter:{intro:['shelter-world-heat-mortality-2000-2019'],outro:['shelter-world-heat-mortality-2000-2019','shelter-world-heat-injuries-2020']},
+ hold:{intro:['hold-world-women-excluded-2023'],outro:['hold-world-women-excluded-2023','hold-world-time-ratio-2023']},
  space:{intro:['space-world-inadequate-housing-2026-report'],outro:['space-world-inadequate-housing-2026-report','space-world-slum-residents-2024']},
- thirst:{intro:['thirst-world-without-safe-2024'],outro:['thirst-world-without-safe-2024','thirst-world-surface-2024']},
+ thirst:{intro:['thirst-world-drinking-water-deaths-2019'],outro:['thirst-world-without-safe-2024','thirst-world-child-wash-deaths-2019']},
  offline:{intro:['offline-world-offline-2026'],outro:['offline-world-offline-2026','offline-world-low-income-2026']},
- breathe:{intro:['breathe-world-exposure-2019'],outro:['breathe-world-exposure-2019','breathe-who-pm25-annual-guideline-2021']}
+ breathe:{intro:['breathe-world-air-deaths-2019'],outro:['breathe-world-air-deaths-2019','breathe-world-child-household-deaths-2021']}
 };
 
 function hasValue(card){

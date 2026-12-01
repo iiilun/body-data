@@ -25,6 +25,17 @@ test('regripping at a new hand position never resets or jumps the dragged orient
  const cube=new GestureCube();cube.update(.02,[fist],0);steps(cube,{...fist,x:.7},-1,80);steps(cube,null,-1,1);
  const yaw=cube.yaw;cube.update(.02,[{...fist,id:'new',x:.1}],-1);assert.ok(Math.abs(cube.yaw-yaw)<.001);steps(cube,{...fist,id:'new',x:.1},-1,12);const acquired=cube.yaw;steps(cube,{...fist,id:'new',x:.2},-1,80);assert.ok(cube.yaw-acquired>21&&cube.yaw-acquired<23);
 });
+test('horizontal grip motion follows the screen after pitching past a quarter turn',()=>{
+ for(const pitch of [-135,-100,110,225]){
+  const cube=new GestureCube();cube.pitch=cube.targetPitch=pitch;cube.yaw=cube.targetYaw=0;cube.update(.016,[fist],-1);cube.update(.016,[{...fist,x:.7}],-1);
+  assert.ok(cube.targetYaw*Math.cos(pitch*Math.PI/180)>0,'a rightward drag keeps its visible direction at pitch '+pitch);
+ }
+});
+test('diagonal hemisphere crossings never invert the accumulated horizontal grip offset',()=>{
+ const cube=new GestureCube();cube.pitch=cube.targetPitch=70;cube.yaw=cube.targetYaw=0;cube.update(.016,[fist],-1);cube.update(.016,[{...fist,x:.7}],-1);const before=cube.targetYaw;
+ cube.update(.016,[{...fist,x:.7,y:.2}],-1);assert.ok(cube.targetPitch>90);assert.equal(cube.targetYaw,before,'vertical motion cannot flip an earlier horizontal turn');
+ cube.update(.016,[{...fist,x:.8,y:.2}],-1);assert.ok(cube.targetYaw<before,'new horizontal deltas use the current visible hemisphere');
+});
 test('rotating to viewport edges never selects a face and auto rotation resumes without snapping back',()=>{
  const cube=new GestureCube();cube.update(.02,[fist],2);const s=steps(cube,{...fist,x:1,y:0},2,400);assert.equal(s.selected.length,0);assert.equal(s.progress,0);assert.ok(cube.yaw>85&&cube.pitch>60);
  const yaw=cube.yaw,pitch=cube.pitch;cube.update(1/60,[]);assert.equal(cube.yaw,yaw);assert.equal(cube.pitch,pitch);steps(cube,null,-1,12);assert.ok(cube.yaw>yaw&&cube.yaw-yaw<.2);assert.ok(Math.abs(cube.pitch-pitch)<.2);

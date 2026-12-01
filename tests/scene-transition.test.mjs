@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {UnfoldTransition,previewSize,netScale,approachDepth} from '../dist/src/unfold-transition.js';
+import {UnfoldTransition,previewSize,netScale,approachDepth,faceOrientation} from '../dist/src/unfold-transition.js';
+import {facingFace} from '../dist/src/controls.js';
 import {menuCopy} from '../dist/src/menu-view.js';
 const viewport={width:1280,height:720,size:371.2,pitch:-18,yaw:-28,roll:-7};
 test('carton starts as a closed cube and opens its lid before its side walls',()=>{
@@ -30,3 +31,23 @@ test('resize and reduced motion reach the same full-screen reading endpoint',()=
  const t=new UnfoldTransition({reducedMotion:true});t.start('vacant',viewport);t.update(.1);t.resize(390,844,210);const f=t.update(2),m=f.scale*1200/(1200-(f.depth-105)),view=previewSize(390,844,210);assert.equal(f.done,true);assert.ok(Math.abs(m*view.width-390)<1e-7);assert.ok(Math.abs(m*view.height-844)<1e-7);
 });
 test('all seven menu prompts retain three-second selection',()=>{for(const [lang,c]of Object.entries(menuCopy))for(const key of ['dwell','preview'])assert.ok(c[key].includes(lang==='ar'?'٣':'3'));});
+test('return starts at the exact full-page endpoint and reverses the whole connected net',()=>{
+ for(const progress of [0,.12,.35,.63,.89,1]){
+  const forward=new UnfoldTransition(),reverse=new UnfoldTransition();forward.start('space',viewport);reverse.startReturn('space',viewport);
+  const a=forward.update(forward.duration*(1-progress)),b=reverse.update(reverse.duration*progress);
+  for(const key of ['lid','left','right','top','bottom','pitch','yaw','roll','scale','y','depth','edge'])assert.ok(Math.abs(a[key]-b[key])<1e-7,key+' must follow the original connected-net path');
+  assert.equal(b.done,progress===1);
+ }
+});
+test('closing returns each completed chapter icon to the front and delivers completion only once',()=>{
+ for(let face=0;face<6;face++){
+  const transition=new UnfoldTransition(),orientation=faceOrientation(face);transition.startReturn('hold',{...viewport,...orientation});
+  const initial=transition.update(0);assert.equal(initial.phase,'retreat');assert.equal(initial.edge,0);
+  const result=transition.update(transition.duration);assert.equal(result.done,true);assert.equal(result.scale,1);assert.equal(result.depth,0);assert.equal(facingFace(result.pitch,result.yaw),face);assert.equal(transition.update(1),null);
+ }
+});
+test('return resize, pauses and reduced motion preserve a complete finite closing path',()=>{
+ const transition=new UnfoldTransition({reducedMotion:true});transition.startReturn('breathe',viewport);const initial=transition.update(0);for(const dt of [0,-1,NaN])assert.deepEqual(transition.update(dt),initial);
+ transition.resize(390,844,210);const result=transition.update(1);assert.equal(result.done,true);for(const key of ['scale','depth','pitch','yaw'])assert.ok(Number.isFinite(result[key]));
+ transition.startReturn('space',viewport);transition.cancel();assert.equal(transition.update(1),null);
+});

@@ -1,6 +1,5 @@
-import {ChapterPile} from './chapter-pile.js?v=5.12.2';
-import {locales,dictionary} from './i18n.js?v=5.12.2';
-import {impactDrop} from './chapter-impact.js?v=5.12.2';
+import {ChapterPile} from './chapter-pile.js?v=5.13.0';
+import {locales,dictionary} from './i18n.js?v=5.13.0';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
@@ -33,7 +32,7 @@ export class ChapterSequence{
   this.mode='intro';this.scene=scene;this.language=language;this.elapsed=0;this.facts=facts.slice(0,1);this.text=String(text);this.graphemes=chapterGraphemes(this.text,language);
   const cjk=/^(zh|ja|ko)$/.test(language);this.typingDuration=this.reducedMotion?0:clamp(this.graphemes.length/(cjk?14:29),2.4,7.5);
   this.storyDuration=this.reducedMotion?clamp(this.graphemes.length/(cjk?14:29)+1.8,4.3,8.5):this.typingDuration+1.35;
-  this.impactDuration=this.facts.length?4:0;this.duration=this.storyDuration+this.impactDuration;return this.snapshot();
+  this.numberDuration=this.facts.length?outroDuration:0;this.duration=this.storyDuration+this.numberDuration;return this.snapshot();
  }
  startOutro({facts=[],language='en',scene=''}={}){this.mode='outro';this.scene=scene;this.language=language;this.elapsed=0;this.facts=facts.slice(0,2);this.duration=this.facts.length*outroDuration;return this.snapshot();}
  update(dt){const step=Number.isFinite(dt)?clamp(dt,0,.1):0;if(this.mode!=='idle')this.elapsed=Math.min(this.duration,this.elapsed+step);return this.snapshot();}
@@ -41,18 +40,19 @@ export class ChapterSequence{
   const done=this.mode!=='idle'&&this.elapsed>=this.duration,base={mode:this.mode,scene:this.scene,language:this.language,elapsed:this.elapsed,duration:this.duration,progress:this.duration?clamp(this.elapsed/this.duration,0,1):0,done,index:0,count:this.facts.length,phase:'idle',localElapsed:0,phaseProgress:0,fact:this.facts[0]||null,reducedMotion:this.reducedMotion};
   if(this.mode==='intro'){
    if(this.elapsed<this.storyDuration){const progress=this.typingDuration?clamp(this.elapsed/this.typingDuration,0,1):1,count=this.reducedMotion?this.graphemes.length:Math.max(1,Math.ceil(this.graphemes.length*progress));return {...base,phase:'story',localElapsed:this.elapsed,phaseProgress:this.elapsed/this.storyDuration,visibleText:this.graphemes.slice(0,count).join(''),typedCount:count,typeDone:progress>=1,opacity:this.reducedMotion?1:1-smooth((this.elapsed-this.storyDuration+.25)/.25)};}
-   const local=this.elapsed-this.storyDuration;
-   return {...base,phase:done?'done':'impact',localElapsed:local,phaseProgress:this.impactDuration?clamp(local/this.impactDuration,0,1):1,...impactDrop(local,{reducedMotion:this.reducedMotion})};
+   return this.pileSnapshot(base,this.elapsed-this.storyDuration,done,0);
   }
   if(this.mode==='outro'){
-   const index=Math.min(Math.max(0,this.facts.length-1),Math.floor(this.elapsed/outroDuration)),local=this.elapsed-index*outroDuration,t=CHAPTER_OUTRO_TIMING;
-   let phase='label',phaseStart=0,phaseDuration=t.label;
-   if(local>=t.label+t.pour+t.hold){phase='drain';phaseStart=t.label+t.pour+t.hold;phaseDuration=t.drain;}
-   else if(local>=t.label+t.pour){phase='hold';phaseStart=t.label+t.pour;phaseDuration=t.hold;}
-   else if(local>=t.label){phase='pour';phaseStart=t.label;phaseDuration=t.pour;}
-   return {...base,index,fact:this.facts[index]||null,phase:done?'done':phase,localElapsed:local,phaseElapsed:Math.max(0,local-phaseStart),phaseProgress:clamp((local-phaseStart)/phaseDuration,0,1)};
+   const index=Math.min(Math.max(0,this.facts.length-1),Math.floor(this.elapsed/outroDuration));return this.pileSnapshot(base,this.elapsed-index*outroDuration,done,index);
   }
   return base;
+ }
+ pileSnapshot(base,local,done,index){
+  const t=CHAPTER_OUTRO_TIMING;let phase='label',phaseStart=0,phaseDuration=t.label;
+  if(local>=t.label+t.pour+t.hold){phase='drain';phaseStart=t.label+t.pour+t.hold;phaseDuration=t.drain;}
+  else if(local>=t.label+t.pour){phase='hold';phaseStart=t.label+t.pour;phaseDuration=t.hold;}
+  else if(local>=t.label){phase='pour';phaseStart=t.label;phaseDuration=t.pour;}
+  return {...base,index,fact:this.facts[index]||null,phase:done?'done':phase,localElapsed:local,phaseElapsed:Math.max(0,local-phaseStart),phaseProgress:clamp((local-phaseStart)/phaseDuration,0,1)};
  }
 }
 
@@ -118,7 +118,7 @@ export class ChapterView{
  theme(spec){this.language=spec.language||'en';this.light=['hold','thirst'].includes(spec.scene);this.root.dataset.light=String(this.light);this.root.dir=this.language==='ar'?'rtl':'ltr';this.foreground=this.light?'#111':'#f8f8f5';this.background=this.light?'#fafaf8':'#000';}
  resize(){
   const view=this.doc.defaultView;this.width=Math.max(1,view?.innerWidth||this.root.clientWidth||1280);this.height=Math.max(1,view?.innerHeight||this.root.clientHeight||720);this.ratio=Math.min(view?.devicePixelRatio||1,2);this.canvas.width=Math.round(this.width*this.ratio);this.canvas.height=Math.round(this.height*this.ratio);this.ctx.setTransform(this.ratio,0,0,this.ratio,0,0);this.preparedIndex=-1;this.sprites.clear();
-  const snapshot=this.sequence.snapshot();if(snapshot.mode==='outro'&&snapshot.fact){this.preparePile(snapshot);this.rebuildPile(snapshot);}this.draw(snapshot);
+  const snapshot=this.sequence.snapshot();if(snapshot.fact&&(snapshot.mode==='outro'||snapshot.mode==='intro'&&snapshot.phase!=='story')){this.preparePile(snapshot);this.rebuildPile(snapshot);}this.draw(snapshot);
  }
  type(size,weight=400,align='center',language=this.language,tracking=-.025){this.ctx.font=`${weight} ${size}px ${fontFamily(language)}`;this.ctx.textAlign=align;this.ctx.textBaseline='middle';this.ctx.direction=language==='ar'?'rtl':'ltr';if('letterSpacing'in this.ctx)this.ctx.letterSpacing=language==='ar'?'0px':`${size*tracking}px`;}
  storyLayout(){
@@ -142,7 +142,7 @@ export class ChapterView{
  rebuildPile(snapshot){if(this.reducedMotion)return;const t=CHAPTER_OUTRO_TIMING;for(let elapsed=t.label;elapsed<snapshot.localElapsed;elapsed+=1/60)this.pile.update(Math.min(1/60,snapshot.localElapsed-elapsed),{pour:elapsed<t.label+t.pour,release:elapsed>=t.label+t.pour+t.hold});}
  update(dt,{draw=true}={}){
   const snapshot=this.sequence.update(dt);this.root.dataset.mode=snapshot.mode;this.root.dataset.phase=snapshot.phase;this.root.dataset.fact=String(snapshot.index);
-  if(snapshot.mode==='outro'&&snapshot.fact){this.preparePile(snapshot);if(!this.reducedMotion&&snapshot.phase!=='label'&&snapshot.phase!=='done')this.pile.update(Number.isFinite(dt)?clamp(dt,0,.1):0,{pour:snapshot.phase==='pour',release:snapshot.phase==='drain'});}
+  if(snapshot.fact&&(snapshot.mode==='outro'||snapshot.mode==='intro'&&snapshot.phase!=='story')){this.preparePile(snapshot);if(!this.reducedMotion&&snapshot.phase!=='label'&&snapshot.phase!=='done')this.pile.update(Number.isFinite(dt)?clamp(dt,0,.1):0,{pour:snapshot.phase==='pour',release:snapshot.phase==='drain'});}
   if(draw)this.draw(snapshot);return snapshot;
  }
  seek(seconds){const spec=this.spec;if(!spec)return this.sequence.snapshot();if(spec.mode==='intro')this.startIntro(spec);else this.startOutro(spec);let remaining=Math.max(0,Math.min(Number(seconds)||0,this.sequence.duration));while(remaining>0){const step=Math.min(remaining,1/60);this.update(step,{draw:false});remaining-=step;}this.draw(this.sequence.snapshot());return this.sequence.snapshot();}
@@ -158,11 +158,6 @@ export class ChapterView{
   const joinLength=/^(zh|ja|ko)$/.test(this.language)?0:1;
   layout.lines.forEach((line,i)=>{const units=chapterGraphemes(line,this.language),count=full?units.length:clamp(remaining,0,units.length);ctx.fillText(units.slice(0,count).join(''),x,top+i*layout.lineHeight+layout.lineHeight*.5);remaining-=units.length+joinLength;});ctx.restore();
   this.paintContext(snapshot.fact,{opacity:.7});
- }
- paintImpact(snapshot){
-  const card=snapshot.fact;if(!card)return;const ctx=this.ctx,w=this.width,h=this.height,value=String(card.value??''),preferred=h*.66;
-  this.type(preferred,300);const size=Math.min(preferred,preferred*w*.88/Math.max(1,ctx.measureText(value).width));ctx.save();ctx.globalAlpha=snapshot.opacity??1;ctx.translate(w*.5,h*.415+(snapshot.offsetY||0)*h);ctx.rotate(snapshot.rotation||0);ctx.scale(snapshot.scaleX??1,snapshot.scaleY??1);this.type(size,300);ctx.fillStyle=this.foreground;ctx.fillText(value,0,0);ctx.restore();
-  ctx.save();ctx.globalAlpha=snapshot.captionOpacity??1;ctx.fillStyle=this.foreground;const labelSize=clamp(h*.034,20,32);this.type(labelSize,400);const lines=wrap(ctx,String(card.label||''),w*.78,this.language).slice(0,3);lines.forEach((line,i)=>ctx.fillText(chapterBidi(line,this.language),w*.5,h*.66+i*labelSize*1.2));ctx.restore();this.paintContext(card,{opacity:snapshot.captionOpacity??1});
  }
  paintOutro(snapshot){
   const ctx=this.ctx,w=this.width,h=this.height,layout=this.pileLayout;if(!layout)return;const entering=smooth((snapshot.localElapsed||0)/.28);
@@ -181,9 +176,8 @@ export class ChapterView{
  }
  draw(snapshot){
   const ctx=this.ctx,w=this.width,h=this.height;ctx.save();ctx.setTransform(this.ratio,0,0,this.ratio,0,0);ctx.fillStyle=this.background||'#000';ctx.fillRect(0,0,w,h);ctx.fillStyle=this.foreground||'#fff';
-  const shaking=snapshot.mode==='intro'&&snapshot.phase==='impact',shakeX=shaking?(snapshot.shakeX||0)*h:0,shakeY=shaking?(snapshot.shakeY||0)*h:0,shakeRotation=shaking?snapshot.shakeRotation||0:0;
-  this.screenShake(shakeX,shakeY,shakeRotation);ctx.translate(w*.5+shakeX,h*.5+shakeY);ctx.rotate(shakeRotation);ctx.translate(-w*.5,-h*.5);
-  if(snapshot.mode==='intro'){if(snapshot.phase==='story')this.paintStory(snapshot);else this.paintImpact(snapshot);}
+  this.screenShake();
+  if(snapshot.mode==='intro'){if(snapshot.phase==='story')this.paintStory(snapshot);else if(snapshot.fact)this.paintOutro(snapshot);}
   else if(snapshot.mode==='outro'&&snapshot.fact)this.paintOutro(snapshot);
   if(snapshot.mode!=='idle'){ctx.globalAlpha=this.light ? .17 : .25;ctx.fillStyle=this.foreground;ctx.fillRect(w*.05,h-25,w*.90-48,2);ctx.globalAlpha=.95;ctx.fillRect(w*.05,h-25,(w*.90-48)*snapshot.progress,2);}
   ctx.restore();

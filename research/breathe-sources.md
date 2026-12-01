@@ -1,3 +1,5 @@
+> Historical note: this documents the November 2026 country-concentration research. On 1 December 2026 those country cards moved to `archiveCards`; the active BREATHE activity now uses global human-impact figures. See [global-impact-refresh.md](global-impact-refresh.md) for the current data and mapping.
+
 # BREATHE · Official observations and visual mapping
 
 ## Implementation and verification · V5.11.0

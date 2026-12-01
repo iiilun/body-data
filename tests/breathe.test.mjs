@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {BreatheFlow} from '../dist/src/breathe-flow.js';
-import {BreatheSurface,concentrationCards} from '../dist/src/breathe-renderer.js';
+import {BreatheSurface,concentrationCards,impactCards} from '../dist/src/breathe-renderer.js';
 
 const setup=(width=1280,height=720,count=800)=>{const flow=new BreatheFlow();flow.resize(width,height,count);return flow;};
 const hand=(x,y=360,id='right',observed=true)=>({id,x,y,open:1,observed});
@@ -39,14 +39,14 @@ test('the same physical sweep remains comparable at 30, 60 and 120 fps',()=>{
  const run=fps=>{const flow=setup(1280,720,300);for(let frame=0;frame<fps*2;frame++){const time=frame/fps;flow.update(1/fps,[hand(240+time*280,340)]);}return flow;};
  const normal=run(60);for(const fps of [30,120]){const other=run(fps);const error=Math.sqrt(normal.particles.reduce((sum,p,i)=>sum+(p.x-other.particles[i].x)**2+(p.y-other.particles[i].y)**2,0)/normal.particles.length);assert.ok(error<18,`${fps} fps position deviation ${error}`);assert.ok(Math.abs(other.summary().energy/normal.summary().energy-1)<.20);}
 });
-test('visual density is driven only by comparable PM2.5 concentration, never the global exposure percentage',()=>{
- const surface=new BreatheSurface();assert.equal(surface.densityFor({value:99,format:'percent'},5),.65);
- assert.ok(surface.densityFor({concentrationUgM3:5},5)<surface.densityFor({concentrationUgM3:50},5));
+test('mortality and concentration values do not change the artistic density or imply avoided deaths',()=>{
+ const surface=new BreatheSurface();assert.equal(surface.densityFor({value:6700000}),.82);
+ assert.equal(surface.densityFor({value:99,format:'percent'}),.82);assert.equal(surface.densityFor({concentrationUgM3:50}),.82);
  surface.flow.resize(1280,720,600);surface.reset();assert.equal(surface.flow.particles.length,600);assert.equal(surface.flow.summary().motion,0);
 });
-test('the flow atlas contains only country concentrations, without relabelling the WHO exposure percentage as PM2.5',()=>{
- const cards=[{id:'who-exposure',value:'99%',year:2019},{id:'who-guideline',value:'5 µg/m³',pollutant:'PM2.5'},{id:'country',value:'≈ 12.4 µg/m³',concentrationUgM3:12.4},{id:'invalid',concentrationUgM3:NaN}];
- assert.deepEqual(concentrationCards(cards).map(card=>card.id),['country']);
+test('the active flow selects meaningful global facts while keeping archived concentrations separate',()=>{
+ const cards=[{id:'deaths',value:'6.7M',label:'AIR-POLLUTION DEATHS',dataRole:'global-impact'},{id:'archived',value:'12.4',label:'PM2.5',dataRole:'global-impact',archived:true,concentrationUgM3:12.4},{id:'unlabelled',dataRole:'global-impact'}];
+ assert.deepEqual(impactCards(cards).map(card=>card.id),['deaths']);assert.deepEqual(concentrationCards(cards).map(card=>card.id),['archived']);
 });
 test('a swept palm transports material out of its wake and the conserved field gradually refills',()=>{
  const calm=setup(),swept=setup(),inside=flow=>flow.particles.filter(p=>p.x>260&&p.x<1040&&Math.abs(p.y-360)<35).length;

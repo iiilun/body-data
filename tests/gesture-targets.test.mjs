@@ -26,3 +26,22 @@ test('a pinching hand cannot accidentally activate a three-second utility target
  for(let i=0;i<200;i++)assert.equal(dwell.update(.02,[{id:'left',x:50,y:50,open:1,pinch:true}],[target]).selected,null);
  assert.equal(dwell.active,null);
 });
+
+test('language cubes accept a deliberate stable-owner grab without waiting for the full dwell',()=>{
+ const cube={...target,id:'language:en',grab:true};
+ for(const gesture of [{fist:true,open:0},{pinch:true,open:1}]){
+  const d=new DwellTargets();d.update(0,[palm()],[cube]);hold(d,[palm()],.12,[cube]);
+  assert.equal(d.update(.04,[{...palm(),...gesture}],[cube]).selected,null);
+  const result=d.update(.04,[{...palm(),...gesture}],[cube]);assert.equal(result.selected,cube.id);assert.equal(result.progress,1);assert.equal(result.handId,'left');
+  assert.equal(hold(d,[{...palm(),...gesture}],1,[cube]).selected,null);
+ }
+});
+test('already closed entry, a replacement hand and unobserved closure cannot grab a language cube',()=>{
+ const cube={...target,id:'language:zh',grab:true},closed={...palm(),fist:true,open:0};
+ const fresh=new DwellTargets();assert.equal(hold(fresh,[closed],4,[cube]).selected,null);assert.equal(fresh.active,null);
+ const d=new DwellTargets();d.update(0,[palm()],[cube]);hold(d,[palm()],.12,[cube]);
+ assert.equal(d.update(.1,[{...closed,id:'right'}],[cube]).selected,null);assert.equal(d.active,null);
+ d.update(0,[palm()],[cube]);hold(d,[palm()],.12,[cube]);
+ for(let i=0;i<5;i++)assert.equal(d.update(.02,[{...closed,observed:false}],[cube]).selected,null);
+ assert.equal(d.update(.04,[closed],[cube]).selected,null);assert.equal(d.update(.04,[closed],[cube]).selected,cube.id);
+});

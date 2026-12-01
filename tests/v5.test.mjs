@@ -10,9 +10,9 @@ import {WaterCatch,VacancyCity,materialKey,offlineTime} from '../dist/src/scene-
 import {SilhouetteType} from '../dist/src/spatial-type.js';
 const source=JSON.parse(await readFile(new URL('../dist/assets/global-facts.json',import.meta.url),'utf8'));
 
-test('every scene offers 24 distinct sourced observations in every language with identical geography',()=>{
- const cat=new Catalogue();cat.global=source.cards;assert.equal(cat.global.length,144);assert.equal(new Set(cat.global.map(c=>c.id)).size,144);
- for(const scene of FACE_SCENES){const baseline=cat.cards(scene,'en');assert.equal(baseline.length,24,scene);assert.ok(baseline.some(c=>/UN|ILO|WMO|ITU|WHO|UNICEF/i.test(c.source)));
+test('every scene offers 8–12 meaningful global observations in every language with identical geography',()=>{
+ const cat=new Catalogue();cat.global=source.cards;assert.equal(cat.global.length,60);assert.equal(new Set(cat.global.map(c=>c.id)).size,60);
+ for(const scene of FACE_SCENES){const baseline=cat.cards(scene,'en');assert.ok(baseline.length>=8&&baseline.length<=12,scene);assert.ok(baseline.every(c=>c.scopeCode==='World'));assert.ok(baseline.some(c=>/UN|ILO|WMO|ITU|WHO|UNICEF/i.test(c.source)));
   for(const lang of Object.keys(words)){const cards=cat.cards(scene,lang);assert.deepEqual(cards.map(c=>[c.id,c.rawValue,c.scopeCode,c.year]),baseline.map(c=>[c.id,c.rawValue,c.scopeCode,c.year]));assert.equal(cat.primary(scene,lang).scope,lang==='en'?'WORLD':({zh:'全球',es:'MUNDO',fr:'MONDE',ja:'世界',ko:'전 세계',ar:'العالم'})[lang]);for(const c of cards){assert.ok(c.label);assert.match(c.url,/^https:\/\//);assert.ok(c.year);assert.ok(Number.isFinite(c.rawValue));assert.ok(c.scope);}}
  }
 });
@@ -20,7 +20,7 @@ test('seven language translations cover every new action and do not fall back to
  for(const lang of Object.keys(sceneWords))assert.deepEqual(Object.keys(sceneWords[lang]).sort(),Object.keys(sceneWords.en).sort());for(const c of source.cards){for(const lang of Object.keys(sceneWords))assert.ok(c.labels[lang]?.length>2,c.id+' '+lang);assert.notEqual(c.labels.zh,c.labels.en,c.id);}
 });
 test('formatting preserves decimal temperature and annual PM2.5 units with localized geography',()=>{
- const cat=new Catalogue();cat.global=source.cards;const warm=cat.cards('shelter','zh').find(c=>c.id==='shelter-world-warming-2025');assert.match(warm.value,/1.43.*°C/);assert.match(warm.label,/1850/);const air=cat.cards('breathe','zh').filter(c=>c.concentrationUgM3!==undefined);assert.equal(air.length,22);for(const c of air){assert.match(c.value,/µg\/m³/);assert.equal(c.year,2023);assert.equal(c.scope,scopeName(c.scopeCode,'zh'));}
+ const cat=new Catalogue();cat.global=source.cards;cat.archived=source.archiveCards;const warm=cat.cards('shelter','zh').find(c=>c.id==='shelter-world-warming-2025');assert.match(warm.value,/1.43.*°C/);assert.match(warm.label,/1850/);assert.ok(cat.cards('breathe','zh').every(c=>c.concentrationUgM3===undefined));const air=cat.archiveCards('breathe','zh').filter(c=>c.concentrationUgM3!==undefined);assert.equal(air.length,22);for(const c of air){assert.match(c.value,/µg\/m³/);assert.equal(c.year,2023);assert.equal(c.scope,scopeName(c.scopeCode,'zh'));}
 });
 test('human material identity follows a body translation instead of screen-grid positions',()=>{
  const p=Array.from({length:33},()=>({x:.5,y:.5,visibility:0}));p[0]={x:.5,y:.2};p[11]={x:.35,y:.4};p[12]={x:.65,y:.4};const cell={x:.48,y:.65,id:10};const key=materialKey(cell,p),moved=p.map(q=>({...q,x:q.x+.15,y:q.y+.07}));assert.equal(materialKey({...cell,x:cell.x+.15,y:cell.y+.07,id:55},moved),key);

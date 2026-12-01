@@ -17,6 +17,15 @@ export class DwellTargets{
   for(const [id,previous]of this.lockedTargets){const target=byId.get(id)||previous;if(!hands.some(h=>contains(h,target)))this.lockedTargets.delete(id);}
   for(const [id,target]of this.latchedHands){const hand=hands.find(h=>h.id===id);if(!hand||!contains(hand,target))this.latchedHands.delete(id);}
   const currentTarget=this.active&&byId.get(this.active.targetId),currentHand=this.active&&hands.find(h=>h.id===this.active.handId);
+  // Only opted-in language cubes accept a deliberate open-palm → grab. The
+  // same hand must first rest on the cube, then sustain its fist/pinch briefly;
+  // entering already closed or a second hand cannot make a selection.
+  if(currentTarget?.grab&&currentHand&&currentHand.present!==false&&currentHand.observed!==false&&contains(currentHand,currentTarget)&&(currentHand.fist||currentHand.pinch)&&this.active.elapsed>=.10){
+   this.active.grabElapsed=(this.active.grabElapsed||0)+Math.min(.1,Math.max(0,Number.isFinite(dt)?dt:0));let selected=null;
+   if(!this.active.committed&&this.active.grabElapsed+.000001>=.08){this.active.committed=true;selected=currentTarget.id;this.lockedTargets.set(currentTarget.id,currentTarget);this.latchedHands.set(currentHand.id,currentTarget);}
+   return {targetId:currentTarget.id,handId:currentHand.id,progress:this.active.committed?1:Math.min(1,this.active.elapsed/this.seconds),elapsed:this.active.elapsed,selected,highlight:true,hand:currentHand};
+  }
+  if(this.active)this.active.grabElapsed=0;
   if(currentTarget&&currentHand?.observed===false&&currentHand.present!==false&&contains(currentHand,currentTarget)){
    this.active.lost=(this.active.lost||0)+Math.min(.1,Math.max(0,Number.isFinite(dt)?dt:0));
    if(this.active.lost<.16)return {targetId:currentTarget.id,handId:currentHand.id,progress:Math.min(1,this.active.elapsed/this.seconds),elapsed:this.active.elapsed,selected:null,highlight:true,hand:currentHand};

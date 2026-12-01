@@ -1,4 +1,4 @@
-import {clamp,lerp} from './math.js?v=5.12.2';
+import {clamp,lerp} from './math.js?v=5.13.0';
 export const FACE_SCENES=['shelter','space','hold','thirst','offline','breathe'];
 const normals=[[0,0,1],[0,0,-1],[1,0,0],[-1,0,0],[0,-1,0],[0,1,0]];
 const radians=d=>d*Math.PI/180;
@@ -26,10 +26,16 @@ export class GestureCube{
   if(hand&&!observed){this.grab=null;}
   else if(hand?.fist){
    this.dwell=null;this.committed=false;
-   this.grab??={x:hand.x,y:hand.y,pitch:this.pitch,yaw:this.yaw};
+   this.grab??={x:hand.x,y:hand.y,pitch:this.pitch,yaw:this.yaw,dx:0,dy:0,yawOffset:0};
    const travel=value=>Math.sign(value)*Math.max(0,Math.abs(value)-.004);
-   this.targetYaw=this.grab.yaw+travel(clamp(hand.x)-this.grab.x)*CUBE_DRAG_GAIN.yaw;
-   this.targetPitch=this.grab.pitch-travel(clamp(hand.y)-this.grab.y)*CUBE_DRAG_GAIN.pitch;
+   const dx=travel(clamp(hand.x)-this.grab.x),dy=travel(clamp(hand.y)-this.grab.y),previousPitch=this.grab.pitch-this.grab.dy*CUBE_DRAG_GAIN.pitch;
+   this.targetPitch=this.grab.pitch-dy*CUBE_DRAG_GAIN.pitch;
+   // CSS applies yaw inside pitch. Beyond a quarter turn its visible horizontal
+   // direction reverses. Integrating each grip delta in the current hemisphere
+   // keeps a diagonal drag continuous instead of flipping the full origin offset.
+   const yawDirection=Math.cos(radians((previousPitch+this.targetPitch)/2))<0?-1:1;
+   this.grab.yawOffset+=(dx-this.grab.dx)*CUBE_DRAG_GAIN.yaw*yawDirection;this.targetYaw=this.grab.yaw+this.grab.yawOffset;
+   this.grab.dx=dx;this.grab.dy=dy;
   }else{
    this.grab=null;
    if(this.highlight){

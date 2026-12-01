@@ -1,7 +1,7 @@
-import {dictionary,number,compact,countryName} from './i18n.js?v=5.12.2';
-import {copy} from './experience.js?v=5.12.2';
-import {extraLabels,scopes} from './extra-labels.js?v=5.12.2';
-import {sceneWords} from './scene-copy.js?v=5.12.2';
+import {dictionary,number,compact,countryName} from './i18n.js?v=5.13.0';
+import {copy} from './experience.js?v=5.13.0';
+import {extraLabels,scopes} from './extra-labels.js?v=5.13.0';
+import {sceneWords} from './scene-copy.js?v=5.13.0';
 export const words={
  en:{thirst:'THIRST',offline:'OFFLINE',vacant:'VACANT',thirstTopic:'ACCESS TO WATER',offlineTopic:'DIGITAL ACCESS',vacantTopic:'EMPTY HOMES',turn:'MOVE AN OPEN HAND TO TURN',grip:'CLOSE YOUR FIST TO ENTER',preview:'DRAG TO TURN · SPACE TO GRIP',align:'MATCH THE OUTLINE',holdPose:'HOLD THE POSE',reading:'THE DATA',thirstAction:'CUP YOUR HANDS. CATCH THE FLOW.',offlineAction:'RAISE BOTH HANDS. RECONNECT.',vacantAction:'REACH OUT. TRY TO OCCUPY THE ROOM.',thirstNote:'Gather the flow. Access arrives in interruptions.',offlineNote:'Sweep across the missing image to reconnect its pieces.',vacantNote:'The room exists. Reaching it does not make it yours.',safeWater:'SAFELY MANAGED WATER',withoutWater:'WITHOUT SAFELY MANAGED WATER',online:'USING THE INTERNET',offlinePeople:'NOT USING THE INTERNET',coverage:'COVERAGE',selected:'SELECTED CENSUSES',homes:'HOMES',careRatio:'CARE TIME GAP',womenHours:'WOMEN · CARE HOURS / DAY',menHours:'MEN · CARE HOURS / DAY',gapHours:'DAILY CARE TIME GAP',housingShare:'URBAN RESIDENTS IN SLUMS',housingPeople:'SLUM RESIDENTS',mortgage:'MORTGAGE / INCOME',housePrice:'HOME PRICE / ANNUAL INCOME',waterSupply:'PUBLIC WATER COVERAGE',field:'MAKE ROOM WITH YOUR BODY',reconnect:'SWEEP TO RECONNECT',cup:'BRING YOUR HANDS TOGETHER',reach:'REACH INTO THE EMPTY ROOMS'},
  zh:{thirst:'飲水',offline:'離線',vacant:'空屋',thirstTopic:'飲水的取得',offlineTopic:'數位落差',vacantTopic:'空置的住宅',turn:'張開手掌，移動以轉動方塊',grip:'握拳，進入正面的議題',preview:'拖曳轉動・空白鍵模擬握拳',align:'將身體對齊輪廓',holdPose:'維持這個姿勢',reading:'這些數據',thirstAction:'雙手靠攏，接住水流。',offlineAction:'舉起雙手，重新連結。',vacantAction:'伸出雙手，嘗試進入空屋。',thirstNote:'用雙手匯集水流，供給卻時有中斷。',offlineNote:'揮過缺失的影像，讓片段重新同步。',vacantNote:'住宅存在，卻不代表能夠入住。',safeWater:'安全管理飲水服務比例',withoutWater:'缺乏安全管理飲水服務的人數',online:'使用網路的人口比例',offlinePeople:'未使用網路的人數',coverage:'涵蓋範圍',selected:'各地住宅普查',homes:'住宅',careRatio:'男女無酬照顧時數差距',womenHours:'女性・每日照顧時數',menHours:'男性・每日照顧時數',gapHours:'每日照顧時數差',housingShare:'都市人口居住於貧民窟的比例',housingPeople:'居住於貧民窟的人數',mortgage:'房貸還款／可支配所得',housePrice:'房價／家戶年所得',waterSupply:'自來水普及率',field:'移動身體，留出居住的空間',reconnect:'揮手，讓影像重新連結',cup:'雙手靠攏，匯集水流',reach:'伸手，嘗試進入空置的房間'},
@@ -14,8 +14,8 @@ export const words={
 export function scopeName(scope,lang){if(scope==='World'||scope==='WORLD'||scope==='global')return dictionary(lang).scopes.en===dictionary(lang).scopes[lang]?dictionary(lang).scopes[lang]:({zh:'全球',es:'MUNDO',fr:'MONDE',ja:'世界',ko:'전 세계',ar:'العالم'})[lang]||'WORLD';if(scope==='Taiwan'||scope==='TW')return lang==='zh'?'臺灣':countryName('TW',lang);return /^[A-Z]{2}$/.test(scope||'')?countryName(scope,lang):scope;}
 export class Catalogue{
  async load(){
-  const response=await fetch('./assets/global-facts.json?v=5.12.2');if(!response.ok)throw Error('Global data unavailable');
-  const payload=await response.json();this.global=payload.cards;this.retrievedAt=payload.retrievedAt;this.rules=payload.interactionRules;
+  const response=await fetch('./assets/global-facts.json?v=5.13.0');if(!response.ok)throw Error('Global data unavailable');
+  const payload=await response.json();this.global=payload.cards;this.archived=payload.archiveCards||[];this.retrievedAt=payload.retrievedAt;this.rules=payload.interactionRules;
  }
  format(c,lang){
   const w=words[lang],iso={'Japan':'JP','Spain':'ES','United States':'US','Republic of Korea':'KR'}[c.scope],unit=typeof c.unit==='object'?c.unit[lang]:c.unit;
@@ -24,8 +24,8 @@ export class Catalogue{
    const prefix=c.estimated?'≈ ':'';
    value=prefix+(c.format==='percent'?number(value,lang,2)+'%':c.format==='hours'?number(value,lang,2)+' '+copy[lang].hour:c.format==='ratio'?number(value,lang,2)+'×':c.format==='decimal'?number(value,lang,2)+(unit?' '+unit:''):compact(value,lang));
   }
-  const yearText=c.year==='WHO guidance'?({en:'WHO GUIDANCE',zh:'WHO指引',es:'GUÍA OMS',fr:'DIRECTIVES OMS',ja:'WHO指針',ko:'WHO지침',ar:'إرشادات منظمة الصحة العالمية'})[lang]:String(c.year).replace(/\d/g,d=>number(Number(d),lang,0));
-  return {...c,value,yearText,label:c.labels?.[lang]||w[c.labelKey]||extraLabels[lang]?.[c.labelKey]||extraLabels.en[c.labelKey]||c.label||c.labelKey,scope:c.scopeLabels?.[lang]||scopes[lang]?.[c.scope]||scopeName(iso||c.scope,lang)};
+  const yearText=c.yearLabels?.[lang]||(c.year==='WHO guidance'?({en:'WHO GUIDANCE',zh:'WHO指引',es:'GUÍA OMS',fr:'DIRECTIVES OMS',ja:'WHO指針',ko:'WHO지침',ar:'إرشادات منظمة الصحة العالمية'})[lang]:String(c.year).replace(/\d/g,d=>number(Number(d),lang,0)));
+  return {...c,value,yearText,unitText:unit||'',label:c.labels?.[lang]||w[c.labelKey]||extraLabels[lang]?.[c.labelKey]||extraLabels.en[c.labelKey]||c.label||c.labelKey,scope:c.scopeLabels?.[lang]||scopes[lang]?.[c.scope]||scopeName(iso||c.scope,lang)};
  }
  primary(scene,lang){
   let cards=this.cards(scene,lang);if(!cards.length)return null;
@@ -56,6 +56,13 @@ export class Catalogue{
   }
   for(const c of this.extra.filter(c=>!regional&&c.scene===scene&&(c.locale===lang||Array.isArray(c.locales)&&c.locales.includes(lang))))out.push(this.format({...c,rawValue:c.value},lang));
   const seen=new Set();return out.filter(c=>{const key=[c.value,c.label,c.scope,c.year].join('|');if(seen.has(key))return false;seen.add(key);return true;});
+ }
+ archiveCards(scene,lang='en'){
+  return (this.archived||[]).filter(c=>!scene||c.scene===scene).map(c=>({...this.format({...c,rawValue:c.value},lang),scopeCode:c.scope,archived:true}));
+ }
+ allCards(scene,lang='en'){
+  const active=scene?this.cards(scene,lang):(this.global||[]).map(c=>({...this.format({...c,rawValue:c.value},lang),scopeCode:c.scope}));
+  return [...active,...this.archiveCards(scene,lang)];
  }
 }
 const yearWords={en:'MULTIPLE DATA YEARS',zh:'多個資料年份',es:'DIFERENTES AÑOS',fr:'ANNÉES DIFFÉRENTES',ja:'複数のデータ年',ko:'여러 자료 연도',ar:'سنوات بيانات مختلفة'};

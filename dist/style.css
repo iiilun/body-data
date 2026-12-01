@@ -99,6 +99,11 @@ body[data-theme="thirst"] .live-stat strong{color:#181a1c}
 /* Arrival: sourced data gives way to a constellation of seven languages. */
 .arrival{position:fixed;inset:0;z-index:20;overflow:hidden;background:#000;color:#fff;direction:ltr;isolation:isolate}
 #arrival-data{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.language-guidance{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);width:max-content;max-width:88%;margin:0;color:#a8a8a8;font-size:14px;line-height:1.65;text-align:center;opacity:0;pointer-events:none;z-index:4;transition:opacity .4s}
+.arrival[data-phase="languages"][data-input-ready="true"] .language-guidance{opacity:1}
+#world-data{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#cube-guidance .menu-hint{background:#000c;padding:9px 15px;color:#bbb}
+#cube-guidance .gesture-icon{width:29px;height:33px;stroke-width:2.15;flex-shrink:0}
 .language-constellation{position:absolute;inset:0;pointer-events:none}
 .language-island{position:absolute;display:block;transform:translate(-50%,-50%);padding:0;color:#fff;opacity:0;pointer-events:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;background:none;border:0;text-align:center;transition:color .25s}
 .arrival[data-phase="languages"] .language-island{pointer-events:auto;cursor:pointer}

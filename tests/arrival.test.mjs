@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ArrivalSequence,LANGUAGE_CUBES,languageLayout,floatingCube,mergeCube,menuCubeSize} from '../dist/src/arrival.js';
+import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,menuCubeSize} from '../dist/src/arrival.js';
 
 test('entry reveals languages after the data wall and never advances without a selection',()=>{
  const sequence=new ArrivalSequence();assert.equal(sequence.phase,'data');assert.equal(sequence.select('zh'),false);
@@ -50,4 +50,11 @@ test('every selected cube converges to the centred main menu with exactly matchi
 });
 test('reduced motion keeps language cubes stable instead of floating',()=>{
  const base=languageLayout(1280,720)[0];assert.deepEqual(floatingCube(base,0,5,true),base);assert.notDeepEqual(floatingCube(base,0,5),base);
+});
+test('language targets are larger and stronger float remains bounded around the responsive layout',()=>{
+ assert.ok(languageLayout(1280,720)[0].size>108*1.15);assert.ok(languageLayout(390,844)[0].size>62.4*1.15);
+ const base=languageLayout(1280,720)[0],frames=Array.from({length:120},(_,i)=>floatingCube(base,0,i*.2));
+ assert.ok(Math.max(...frames.map(p=>Math.abs(p.y-base.y)))>18);assert.ok(Math.max(...frames.map(p=>Math.abs(p.yaw-base.yaw)))>25);
+ for(const p of frames){assert.ok(Math.abs(p.x-base.x)<=15);assert.ok(Math.abs(p.y-base.y)<=20);}
+ for(const {id}of LANGUAGE_CUBES)assert.ok(LANGUAGE_HINTS[id]);
 });

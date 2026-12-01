@@ -1,7 +1,7 @@
-import {ArrivalSequence,LANGUAGE_CUBES,languageLayout,floatingCube,mergeCube,ease} from './arrival.js?v=5.12.2';
-import {createLanguageFace} from './language-face.js?v=5.12.2';
-import {FACE_SCENES} from './controls.js?v=5.12.2';
-import {DataFlow} from './spatial-type.js?v=5.12.2';
+import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,ease} from './arrival.js?v=5.13.0';
+import {createLanguageFace} from './language-face.js?v=5.13.0';
+import {FACE_SCENES} from './controls.js?v=5.13.0';
+import {DataFlow} from './spatial-type.js?v=5.13.0';
 
 const sides=['front','back','right','left','top','bottom'];
 const fontStack='"Helvetica Neue",Helvetica,Arial,sans-serif';
@@ -12,6 +12,7 @@ export class ArrivalView{
   this.flow=new DataFlow();this.layer=document.createElement('canvas');this.layerCtx=this.layer.getContext('2d');
   this.onSelect=onSelect;this.menuFace=menuFace;this.time=0;this.loaded=false;this.inputReady=false;this.frames=[];this.nodes=[];
   const constellation=root.querySelector('.language-constellation');
+  this.guidance=document.createElement('p');this.guidance.className='language-guidance';this.guidance.textContent=LANGUAGE_HINTS.en;this.guidance.lang='en';root.append(this.guidance);
   for(const [i,language]of LANGUAGE_CUBES.entries()){
    const button=document.createElement('button');button.className='language-island';button.type='button';button.lang=language.id==='zh'?'zh-Hant':language.id;
    button.setAttribute('aria-label',language.name);button.dataset.language=language.id;button.disabled=true;
@@ -38,8 +39,12 @@ export class ArrivalView{
  }
  load(cards){this.cards=cards;this.loaded=true;this.sequence.reset();}
  setInputReady(ready){this.inputReady=!!ready;this.root.dataset.inputReady=String(this.inputReady);}
- getTargets(){if(!this.loaded||!this.inputReady||this.sequence.phase!=='languages')return [];return this.nodes.map(node=>({id:'language:'+node.language.id,...bounds(node.button)}));}
- setHover(targetId){for(const node of this.nodes){const active=targetId==='language:'+node.language.id;node.button.dataset.gestureHover=String(active);if(!active)node.frozen=null;else node.frozen??={...this.frames[this.nodes.indexOf(node)]};}}
+ getTargets(){if(!this.loaded||!this.inputReady||this.sequence.phase!=='languages')return [];return this.nodes.map(node=>({id:'language:'+node.language.id,grab:true,...bounds(node.button)}));}
+ setHover(targetId){
+  const language=String(targetId||'').startsWith('language:')?targetId.slice(9):(document.documentElement.lang||'en').split('-')[0];
+  if(this.guidance.lang!==language){this.guidance.textContent=LANGUAGE_HINTS[language]||LANGUAGE_HINTS.en;this.guidance.lang=language;this.guidance.dir=language==='ar'?'rtl':'ltr';}
+  for(const node of this.nodes){const active=targetId==='language:'+node.language.id;node.button.dataset.gestureHover=String(active);if(!active)node.frozen=null;else node.frozen??={...this.frames[this.nodes.indexOf(node)]};}
+ }
  chooseLanguage(language){return this.choose(this.nodes.findIndex(node=>node.language.id===language));}
  reset({languagesOnly=true}={}){
   this.sequence.reset({languagesOnly});this.time=0;this.origins=null;this.changed=false;this.root.dataset.phase=this.sequence.phase;

@@ -1,47 +1,49 @@
-import {dictionary,languages,locales} from './i18n.js?v=5.12.2';
-import {clamp,pointToScreen} from './math.js?v=5.12.2';
-import {DataService} from './data.js?v=5.12.2';
-import {Renderer,demoPose} from './renderer.js?v=5.12.2';
-import {BodyTracker} from './interaction.js?v=5.12.2';
-import {copy,icon,icons,experienceMetric,facts,displayYear} from './experience.js?v=5.12.2';
-import {Catalogue,words} from './catalogue.js?v=5.12.2';
-import {sceneWords} from './scene-copy.js?v=5.12.2';
-import {previewHand} from './glass-model.js?v=5.12.2';
-import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=5.12.2';
-import {createTopicFace,faceLabel} from './cube-art.js?v=5.12.2';
-import {GestureCube,PoseGate,poseMatch,FACE_SCENES,preferredControlHand} from './controls.js?v=5.12.2';
-import {ArrivalView} from './arrival-view.js?v=5.12.2';
-import {UnfoldTransition} from './unfold-transition.js?v=5.12.2';
-import {UnfoldView} from './unfold-view.js?v=5.12.2';
-import {menuCubeSize} from './arrival.js?v=5.12.2';
-import {poseInstructions,alignmentTitles,alignmentHints,handAlignmentTitles,handAlignmentHints} from './onboarding-copy.js?v=5.12.2';
-import {breatheHandMatch} from './hand-alignment.js?v=5.12.2';
-import {freshPersonMask} from './camera-alignment.js?v=5.12.2';
-import {DwellTargets} from './gesture-targets.js?v=5.12.2';
-import {GestureToolbar} from './gesture-toolbar.js?v=5.12.2';
-import {PAGE_DURATIONS,pageProgress,pageCountdown} from './page-timing.js?v=5.12.2';
-import {DataDrag} from './data-drag.js?v=5.12.2';
-import {FullscreenControl,fullscreenElement} from './fullscreen-control.js?v=5.12.2';
-import {PrologueSequence} from './prologue.js?v=5.12.2';
-import {PrologueView} from './prologue-view.js?v=5.12.2';
-import {OPENING_FACTS,openingFacts} from './prologue-facts.js?v=5.12.2';
-import {prologueCopy} from './prologue-copy.js?v=5.12.2';
-import {startCameraStream} from './camera-stream.js?v=5.12.2';
-import {VisionBoot} from './vision-boot.js?v=5.12.2';
-import {ChapterView} from './chapter-view.js?v=5.12.2';
-import {chapterCopy,resolveChapterFacts} from './chapter-copy.js?v=5.12.2';
+import {dictionary,languages,locales} from './i18n.js?v=5.13.0';
+import {clamp,pointToScreen} from './math.js?v=5.13.0';
+import {DataService} from './data.js?v=5.13.0';
+import {Renderer,demoPose} from './renderer.js?v=5.13.0';
+import {BodyTracker} from './interaction.js?v=5.13.0';
+import {copy,icon,icons,experienceMetric,facts,displayYear} from './experience.js?v=5.13.0';
+import {Catalogue,words} from './catalogue.js?v=5.13.0';
+import {sceneWords} from './scene-copy.js?v=5.13.0';
+import {previewHand} from './glass-model.js?v=5.13.0';
+import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=5.13.0';
+import {createTopicFace,faceLabel} from './cube-art.js?v=5.13.0';
+import {GestureCube,PoseGate,poseMatch,FACE_SCENES,preferredControlHand} from './controls.js?v=5.13.0';
+import {ArrivalView} from './arrival-view.js?v=5.13.0';
+import {UnfoldTransition,faceOrientation} from './unfold-transition.js?v=5.13.0';
+import {WorldClockView,worldClockCopy,WORLD_CLOCK_REFERENCE} from './world-clock.js?v=5.13.0';
+import {UnfoldView} from './unfold-view.js?v=5.13.0';
+import {menuCubeSize} from './arrival.js?v=5.13.0';
+import {poseInstructions,alignmentTitles,alignmentHints,handAlignmentTitles,handAlignmentHints} from './onboarding-copy.js?v=5.13.0';
+import {breatheHandMatch} from './hand-alignment.js?v=5.13.0';
+import {freshPersonMask} from './camera-alignment.js?v=5.13.0';
+import {DwellTargets} from './gesture-targets.js?v=5.13.0';
+import {GestureToolbar} from './gesture-toolbar.js?v=5.13.0';
+import {PAGE_DURATIONS,pageProgress,pageCountdown} from './page-timing.js?v=5.13.0';
+import {DataDrag} from './data-drag.js?v=5.13.0';
+import {FullscreenControl,fullscreenElement} from './fullscreen-control.js?v=5.13.0';
+import {PrologueSequence} from './prologue.js?v=5.13.0';
+import {PrologueView} from './prologue-view.js?v=5.13.0';
+import {OPENING_FACTS,openingFacts} from './prologue-facts.js?v=5.13.0';
+import {prologueCopy} from './prologue-copy.js?v=5.13.0';
+import {startCameraStream} from './camera-stream.js?v=5.13.0';
+import {VisionBoot} from './vision-boot.js?v=5.13.0';
+import {ChapterView} from './chapter-view.js?v=5.13.0';
+import {chapterCopy,resolveChapterFacts} from './chapter-copy.js?v=5.13.0';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),topics=['shelter','hold','space','thirst','offline','breathe'],requestedScene=params.get('scene')==='vacant'?'breathe':params.get('scene');
 const data=new DataService(),catalogue=new Catalogue(),renderer=new Renderer($('stage'));
 const ui={state:'arrival',entranceComplete:false,previewRequested:params.get('demo')==='1',scene:'',language:languages[params.get('lang')]?params.get('lang'):'en',demo:false,tracker:new BodyTracker(),cube:new GestureCube(),gate:new PoseGate(),pose:[],hands:[],mask:null,worker:null,stream:null,busy:false,visionReady:false,session:0,time:0,elapsed:0,guideElapsed:0,lastFrame:performance.now(),lastInference:0,lastVideoTime:-1,inferenceMs:0,frameErrors:0,modelProgress:0,booting:false,errorType:null,metric:null,cards:[],mouse:null,pointerFist:false,dragging:false,gestureSeen:false,observer:{shelter:0,hold:0,space:0,thirst:0,offline:0,breathe:0},alignment:null,exitHold:0,loaded:false,statsKey:'',resultReason:'time'};
 const sceneTransition=new UnfoldTransition({reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
 const unfoldView=new UnfoldView($('unfold-scene'));
 const chapterView=new ChapterView($('chapter'),{reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
+const worldClockView=new WorldClockView($('world-data'));
 const prologueSequence=new PrologueSequence({reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches}),prologueView=new PrologueView($('prologue'));
 const dwellTargets=new DwellTargets(),toolbar=new GestureToolbar(document);
 const dataDrag=new DataDrag({gain:2});
 const fullscreenControl=new FullscreenControl(document,navigator,status=>fullscreenHint(status));
 const arrival=new ArrivalView($('arrival'),{onSelect:language=>{dwellTargets.cancel();ui.language=language;translate();},menuFace:scene=>createTopicFace(scene,{label:title(scene),language:ui.language})});
-icons.fist='<path d="M17 58V43L8 29c-3-6 2-10 6-4l5 7V15c0-7 8-7 8 0v12V10c0-7 8-7 8 0v17V12c0-7 8-7 8 0v17V19c0-7 8-7 8 0v21c0 10-4 15-9 18z"/>';
+icons.fist='<path d="M18 56V47L9 35c-3-5 3-10 7-6l4 4V23c0-6 8-6 8 0v6-9c0-6 8-6 8 0v9-8c0-6 8-6 8 0v10-5c0-6 8-6 8 0v13c0 7-4 11-8 15v2Z M20 34h17c8 0 8 9 0 9h-9M28 29v6m8-6v6m8-4v5"/>';
 icons.thirst='<path d="M6 21V6h15M43 6h15v15M58 43v15H43M21 58H6V43M20 46V31c0-4 5-4 5 0v5-18c0-4 5-4 5 0v15-20c0-4 5-4 5 0v20-17c0-4 5-4 5 0v18-11c0-4 5-4 5 0v18c0 9-5 15-12 15s-13-5-13-10z"/>';
 icons.offline='<path d="M7 9h50v35H7zM21 57h22M32 44v13M9 61 55 3M16 22c10-9 22-9 32 0M25 30c4-4 10-4 14 0"/>';
 icons.vacant='<path d="M7 58V24L32 5l25 19v34H7zM25 58V36h15v22M14 25h10v10H14zM44 25h7v10h-7z"/>';
@@ -50,25 +52,25 @@ function title(scene){return dictionary(ui.language)[scene]?.title||words[ui.lan
 function datum(scene){const m=catalogue.primary(scene,ui.language);if(scene==='shelter'&&m)m.rate=data.metric('en','shelter')?.rate||0;return m;}
 function setState(state,{keepTransition=false}={}){
  dwellTargets.cancel();arrival.setHover(null);
- if(state!=='scene-transition'&&!keepTransition)clearSceneTransition();
+ if(!['scene-transition','scene-return'].includes(state)&&!keepTransition)clearSceneTransition();
  ui.state=state;if(['idle','scanning'].includes(state))text('announcement','');if(state!=='scanning')document.querySelectorAll('.cube-face').forEach(el=>el.dataset.selected='false');document.body.dataset.state=state;document.body.dataset.scene=ui.scene;
  const menu=['idle','loading','scanning','error'].includes(state);
  $('arrival').hidden=state!=='arrival';$('entrance').hidden=state!=='error';$('cube-scene').hidden=!['idle','loading','scanning'].includes(state);$('cube-guidance').hidden=!['idle','scanning'].includes(state);
  $('scan-copy').hidden=state!=='loading';$('error').hidden=state!=='error';$('chapter').hidden=!['briefing','result'].includes(state);$('alignment').hidden=state!=='align';$('motion-guide').hidden=state!=='guide';$('prologue').hidden=state!=='prologue';
- if(!['briefing','result','scene-transition'].includes(state))chapterView.reset();
+ if(!['briefing','result','scene-transition','scene-return'].includes(state))chapterView.reset();
  $('scene-context').hidden=true;$('coach').hidden=true;$('hand-cursor').hidden=true;
  document.querySelector('.masthead').hidden=!(menu||ui.demo&&state==='align');document.querySelector('.footer').hidden=true;
- $('back').hidden=['arrival','idle','active'].includes(state);$('fullscreen').hidden=state==='active';if(state==='active')$('fullscreen-hint').hidden=true;$('preview').hidden=state!=='error'||!ui.loaded;
+ $('back').hidden=['arrival','idle','active','scene-transition','scene-return'].includes(state);$('fullscreen').hidden=['active','scene-transition','scene-return'].includes(state);if(['active','scene-transition','scene-return'].includes(state))$('fullscreen-hint').hidden=true;$('preview').hidden=state!=='error'||!ui.loaded;
  document.body.dataset.theme=['briefing','guide','align','active','result','scene-transition'].includes(state)?ui.scene:'menu';translate();
 }
 function translate(){
  const d=dictionary(ui.language),w=words[ui.language],c=copy[ui.language];document.documentElement.lang=ui.language==='zh'?'zh-Hant':ui.language;document.body.dir=ui.language==='ar'?'rtl':'ltr';
  text('preview',d.preview);text('demo-badge',d.simulation);$('demo-badge').hidden=!ui.demo;
  $('preview').hidden=ui.state!=='error'||!ui.loaded;if(!$('fullscreen-hint').hidden)fullscreenHint();
- $('sources-toggle').setAttribute('aria-label',d.data);$('sources-toggle').hidden=!ui.loaded||ui.state==='active';text('sources-title',d.data);text('retry',d.retry);text('scope',sceneWords[ui.language].globalData);text('entrance-title',d.home.join(' '));$('sources-close').setAttribute('aria-label',d.back);$('back').setAttribute('aria-label',d.back);$('fullscreen').setAttribute('aria-label',d.fullscreen);toolbar.refresh();
+ $('sources-toggle').setAttribute('aria-label',d.data);$('sources-toggle').hidden=!ui.loaded||['active','scene-transition','scene-return'].includes(ui.state);text('sources-title',d.data);text('retry',d.retry);text('scope',sceneWords[ui.language].globalData);text('entrance-title',d.home.join(' '));$('sources-close').setAttribute('aria-label',d.back);$('back').setAttribute('aria-label',d.back);$('fullscreen').setAttribute('aria-label',d.fullscreen);toolbar.refresh();
  $('stage').setAttribute('aria-label',ui.metric?ui.metric.title+' · '+ui.metric.short:'BODY / DATA');document.title='BODY / DATA'+(ui.demo?' · '+d.preview:'');
  const hint=menuCopy[ui.language];$('menu-hint').innerHTML=icon('fist');$('menu-hint').append(document.createTextNode(ui.demo?hint.preview:hint.drag+' · '));if(!ui.demo){$('menu-hint').insertAdjacentHTML('beforeend',icon('palm'));$('menu-hint').append(document.createTextNode(hint.dwell));}
- updateCubeCaption();if(ui.state!=='scene-transition')fitCube();
+ updateCubeCaption();if(!['scene-transition','scene-return'].includes(ui.state))fitCube();
  if(['briefing','result'].includes(ui.state))chapterView.update(0);if(ui.state==='guide'){text('guide-title',ui.metric.title);text('guide-pose',poseInstructions[ui.language][ui.scene]);text('guide-action',ui.metric.action);}
  if(ui.state==='align'){text('align-title',(ui.scene==='breathe'?handAlignmentTitles:alignmentTitles)[ui.language]);text('align-action',poseInstructions[ui.language][ui.scene]);}
  if(ui.state==='active')renderContext();
@@ -102,7 +104,7 @@ async function startCamera(){
  if(session!==ui.session)return;
  try{
   ui.visionBoot=new VisionBoot({
-   createWorker:()=>new Worker(new URL('../vision-worker.js?v=5.12.2',import.meta.url)),
+   createWorker:()=>new Worker(new URL('../vision-worker.js?v=5.13.0',import.meta.url)),
    onWorker:worker=>{if(session===ui.session)ui.worker=worker;},
    onProgress:value=>{if(session===ui.session)ui.modelProgress=value;},
    onReady:()=>{if(session!==ui.session)return;ui.visionReady=true;ui.booting=false;ui.modelProgress=1;if(ui.entranceComplete&&ui.loaded&&['arrival','idle','loading'].includes(ui.state))menu(true);},
@@ -124,10 +126,17 @@ function captureSceneBriefing(){
 }
 function renderSceneTransition(dt){
  const frame=sceneTransition.update(dt);if(!frame)return;document.body.dataset.transitionPhase=frame.phase;unfoldView.draw(frame);
- if(frame.done){setState('briefing');text('announcement',ui.metric.title);}
+ if(frame.done){if(ui.state==='scene-return'){menu(true);}else{setState('briefing');text('announcement',ui.metric.title);}}
+}
+function returnToCube(){
+ if(ui.state!=='result')return;const face=FACE_SCENES.indexOf(ui.scene),orientation=faceOrientation(face),size=menuCubeSize(innerWidth),bitmap=chapterView.capture();
+ ui.cube.reset();Object.assign(ui.cube,orientation,{targetPitch:orientation.pitch,targetYaw:orientation.yaw,face});
+ $('cube').style.transform=`rotateZ(-7deg) rotateX(${orientation.pitch}deg) rotateY(${orientation.yaw}deg)`;
+ sceneTransition.startReturn(ui.scene,{width:innerWidth,height:innerHeight,size,...orientation,roll:-7});setState('scene-return');
+ ui.briefBitmap=bitmap;unfoldView.start({faces:[...document.querySelectorAll('#cube .cube-face svg')],bitmap,size,light:['hold','thirst'].includes(ui.scene),width:innerWidth,height:innerHeight});renderer.clearTransition();renderSceneTransition(0);
 }
 function openBriefing(scene,{transition=true}={}){
- if(!ui.loaded||!ui.entranceComplete||ui.state==='scene-transition')return;
+ if(!ui.loaded||!ui.entranceComplete||['scene-transition','scene-return'].includes(ui.state))return;
  const fromCube=transition&&ui.state==='scanning';ui.scene=scene;ui.metric=datum(scene);if(!ui.metric){error('model','No source data for '+scene);return;}
  ui.cards=catalogue.cards(scene,ui.language);ui.elapsed=0;ui.gate.reset();ui.gestureSeen=false;ui.resultReason='time';ui.exitHold=0;renderer.reset(scene);
  chapterView.startIntro({scene,language:ui.language,text:chapterCopy[ui.language][scene],facts:resolveChapterFacts(ui.cards,scene,'intro')});inspectChapter('intro');
@@ -150,6 +159,8 @@ function renderStats(){
 }
 function renderSources(){
  const list=$('source-list'),d=dictionary(ui.language);list.replaceChildren();text('sources-scope',sceneWords[ui.language].globalData);
+ const clock=worldClockCopy[ui.language],clockSection=document.createElement('section'),clockTitle=document.createElement('h3'),clockMethod=document.createElement('p');clockSection.className='source-entry';clockTitle.textContent=clock.live+' · '+clock.source;clockMethod.textContent=clock.method;clockSection.append(clockTitle,clockMethod);
+ for(const [key,url]of [['population',WORLD_CLOCK_REFERENCE.populationURL],['births',WORLD_CLOCK_REFERENCE.birthsURL],['deaths',WORLD_CLOCK_REFERENCE.deathsURL]]){const a=document.createElement('a');a.href=url;a.textContent=clock[key]+' · '+(key==='population'?'2025–2026':WORLD_CLOCK_REFERENCE.rateYear);a.target='_blank';a.rel='noopener noreferrer';clockSection.append(a,document.createElement('br'));}list.append(clockSection);
  if(OPENING_FACTS.length===2){const section=document.createElement('section');section.className='source-entry';const heading=document.createElement('h3');heading.textContent=prologueCopy[ui.language].title;section.append(heading);for(const fact of openingFacts(ui.language)){const p=document.createElement('p');p.textContent=new Intl.NumberFormat(locales[ui.language]).format(fact.value)+' · '+fact.label+' · '+fact.year;const source=document.createElement('a');source.href=fact.url;source.textContent=fact.source;source.target='_blank';source.rel='noopener noreferrer';section.append(p,source);}list.append(section);}
  for(const scene of topics){const m=datum(scene);if(!m)continue;const section=document.createElement('section');section.className='source-entry';const h=document.createElement('h3');h.textContent=m.title;section.append(h);
   const cards=catalogue.cards(scene,ui.language);
@@ -175,7 +186,7 @@ function drawCursor(hand,progress=0,highlight=false,dragging=false){
  const cursor=$('hand-cursor');cursor.hidden=!hand;if(!hand)return;cursor.style.transform=`translate(${hand.x-56}px,${hand.y-56}px)`;cursor.dataset.dwelling=String(highlight);cursor.dataset.dragging=String(dragging);cursor.querySelector('.cursor-ring').style.strokeDashoffset=276.46*(1-progress);
 }
 function handControls(dt,hands){
- if(ui.state==='active'){dwellTargets.cancel();toolbar.update(null);drawCursor(null);return {consumed:false,changed:false};}
+ if(['active','scene-transition','scene-return'].includes(ui.state)){dwellTargets.cancel();toolbar.update(null);drawCursor(null);return {consumed:false,changed:false};}
  const tools=toolbar.getTargets(),targets=[...tools,...(ui.state==='arrival'&&!$('sources-dialog').open?arrival.getTargets():[])],dwell=dwellTargets.update(dt,hands,targets);
  toolbar.update(dwell);arrival.setHover(dwell.highlight?dwell.targetId:null);const toolActive=tools.some(target=>target.id===dwell.targetId);drawCursor(dwell.hand||hands[0],toolActive?0:dwell.progress,dwell.highlight&&!toolActive);$('hand-cursor').dataset.tool=String(toolActive);
  const consumed=tools.some(t=>hands.some(h=>h.x>=t.left&&h.x<=t.right&&h.y>=t.top&&h.y<=t.bottom)),before=ui.state,dialog=$('sources-dialog').open;
@@ -188,6 +199,7 @@ function scrollSources(dt,hands){
 }
 function tick(now){
  const dt=document.hidden?0:Math.min(.055,(now-ui.lastFrame)/1000);ui.lastFrame=now;ui.time+=dt;
+ worldClockView.draw({language:ui.language,time:ui.time,visible:['scanning','scene-return'].includes(ui.state)});
  if(ui.demo){
   ui.pose=(ui.scene==='thirst'?demoPose(ui.time,'thirst'):renderer.preview?.pose||demoPose(ui.time,ui.scene||'hold')).map(p=>({...p}));
   if(ui.mouse&&['offline','space'].includes(ui.scene)&&ui.state==='active'){
@@ -219,7 +231,7 @@ function tick(now){
  }
  const controls=handControls(dt,pointers);scrollSources(dt,pointers);if(controls.changed){requestAnimationFrame(tick);return;}const pageDt=$('sources-dialog').open||controls.consumed?0:dt;
  if(ui.state==='prologue'){prologueView.update(prologueSequence.update(pageDt));requestAnimationFrame(tick);return;}
- if(ui.state==='scene-transition'){renderSceneTransition(dt);requestAnimationFrame(tick);return;}
+ if(['scene-transition','scene-return'].includes(ui.state)){renderSceneTransition(ui.demo&&params.get('transitionStill')==='1'?0:dt);requestAnimationFrame(tick);return;}
  if(ui.state==='loading')$('scan-progress-fill').style.width=ui.modelProgress*100+'%';
  if(ui.state==='scanning'&&!$('sources-dialog').open){
   const hands=controls.consumed?[]:pointers.filter(p=>!dwellTargets.latchedHands.has(p.id)).map(p=>({...p,x:p.x/innerWidth,y:p.y/innerHeight}));
@@ -243,7 +255,7 @@ function tick(now){
  }else if(ui.state==='active'){
   if(present&&!(ui.demo&&params.get('still')==='1'))ui.elapsed+=pageDt;coach(present);
   if(!present&&now-ui.tracker.lastBody>10000)menu();else if(ui.elapsed>=45)finish();
- }else if(ui.state==='result'){const chapter=chapterView.update(ui.demo&&params.get('chapterStill')==='1'?0:pageDt);if(chapter.done&&!(ui.demo&&params.get('result')==='1'))menu();}
+ }else if(ui.state==='result'){const chapter=chapterView.update(ui.demo&&params.get('chapterStill')==='1'?0:pageDt);if(chapter.done&&!(ui.demo&&params.get('result')==='1')){returnToCube();requestAnimationFrame(tick);return;}}
  if(['idle','loading'].includes(ui.state)){const spin=ui.cube.update(dt,[]);$('cube').style.transform=`rotateZ(-7deg) rotateX(${spin.pitch}deg) rotateY(${spin.yaw}deg)`;}
  const paused=$('sources-dialog').open||controls.consumed||!present||ui.state==='result'||ui.demo&&params.get('still')==='1';
  renderer.render({now,time:ui.time,dt:paused?0:dt,state:ui.state,scene:ui.scene,elapsed:ui.elapsed,progress:clamp(ui.elapsed/45),pose:ui.pose,hands:ui.hands,mask:ui.mask,video:$('camera'),demo:ui.demo,dict:dictionary(ui.language),lang:ui.language,metric:ui.metric,cards:ui.cards,rules:catalogue.rules,present,alignment:ui.alignment,guideElapsed:ui.guideElapsed});
@@ -259,19 +271,19 @@ window.addEventListener('pointerdown',e=>{
  if(!ui.demo)return;if($('sources-dialog').open){if(e.clientY>=112&&!e.target.closest('button')){ui.pointerFist=true;ui.mouse={x:e.clientX,y:e.clientY};ui.dataPointerStart={...ui.mouse};ui.dataPointerMoved=false;e.preventDefault();}return;}
  if(e.target.closest('button,select,dialog'))return;ui.mouse={x:e.clientX,y:e.clientY};if(ui.state==='scanning')ui.dragging=true;if(ui.state==='active'){ui.pointerFist=true;renderer.previewGrip(e.clientX,e.clientY,true,ui.pose);}
 });window.addEventListener('pointerup',e=>{if(ui.demo&&ui.state==='active'&&ui.pointerFist&&!$('sources-dialog').open){renderer.previewGrip(e.clientX,e.clientY,true,ui.pose);renderer.previewGrip(e.clientX,e.clientY,false,ui.pose);}ui.dragging=false;ui.pointerFist=false;ui.dataPointerStart=null;});window.addEventListener('pointercancel',()=>{ui.dragging=false;ui.pointerFist=false;ui.dataPointerStart=null;dataDrag.reset();});
-window.addEventListener('resize',()=>{renderer.resize();arrival.resize();chapterView.resize();if(ui.state==='scene-transition'){const size=menuCubeSize(innerWidth);sceneTransition.resize(innerWidth,innerHeight,size);ui.briefBitmap=captureSceneBriefing();unfoldView.setBitmap(ui.briefBitmap);unfoldView.resize(innerWidth,innerHeight,size);renderSceneTransition(0);}else{refreshReading();fitCube();}});window.addEventListener('pagehide',cleanup);document.addEventListener('visibilitychange',()=>ui.lastFrame=performance.now());
+window.addEventListener('resize',()=>{renderer.resize();arrival.resize();worldClockView.resize();chapterView.resize();if(['scene-transition','scene-return'].includes(ui.state)){const size=menuCubeSize(innerWidth);sceneTransition.resize(innerWidth,innerHeight,size);ui.briefBitmap=captureSceneBriefing();unfoldView.setBitmap(ui.briefBitmap);unfoldView.resize(innerWidth,innerHeight,size);renderSceneTransition(0);}else{refreshReading();fitCube();}});window.addEventListener('pagehide',cleanup);document.addEventListener('visibilitychange',()=>ui.lastFrame=performance.now());
 window.addEventListener('keydown',e=>{
  if(e.target.matches('input,select,textarea')||$('sources-dialog').open)return;
  if(e.key==='Escape'&&fullscreenElement(document))return;
  if(e.key==='Escape'&&!['arrival','idle'].includes(ui.state))['scanning','loading','error','prologue'].includes(ui.state)?stop():menu();
  if(e.key.toLowerCase()==='f')toggleFullscreen();
  if(ui.demo&&e.code==='Space'){e.preventDefault();if(ui.state==='briefing')guide();else if(ui.state==='guide')align();else if(ui.state==='align'&&params.get('frame')==='1')activate();}
- if(ui.demo&&!['arrival','scene-transition','prologue'].includes(ui.state)&&/^[1-6]$/.test(e.key)){openBriefing(topics[Number(e.key)-1]);}
+ if(ui.demo&&!['arrival','scene-transition','scene-return','prologue'].includes(ui.state)&&/^[1-6]$/.test(e.key)){openBriefing(topics[Number(e.key)-1]);}
 });
 window.__artwork={get state(){return ui.state},get scene(){return ui.scene},get diagnostics(){return {preview:ui.demo,inferenceMs:ui.inferenceMs,hands:ui.hands.length,modelReady:ui.visionReady,catches:renderer.physics.catches,face:ui.cube.face,cards:ui.cards.length}}};
 document.querySelectorAll('.cube-face').forEach((el,i)=>el.dataset.face=String(i));
 function fullscreenHint(status=fullscreenControl.status){
- const hint=$('fullscreen-hint');hint.hidden=status==='idle'||ui.state==='active';if(hint.hidden)return;
+ const hint=$('fullscreen-hint');hint.hidden=status==='idle'||['active','scene-transition','scene-return'].includes(ui.state);if(hint.hidden)return;
  const hints={en:['CLICK ONCE FOR FULLSCREEN','FULLSCREEN BLOCKED · OPEN IN CHROME'],es:['HAZ CLIC PARA PANTALLA COMPLETA','PANTALLA COMPLETA BLOQUEADA · ABRE CHROME'],fr:['CLIQUER POUR LE PLEIN ÉCRAN','PLEIN ÉCRAN BLOQUÉ · OUVRIR DANS CHROME'],zh:['點擊一次進入全螢幕','全螢幕受限 · 請用 Chrome 開啟'],ja:['クリックして全画面表示','全画面表示が制限中 · Chromeで開く'],ko:['클릭하여 전체 화면','전체 화면 제한 · Chrome에서 열기'],ar:['انقر لملء الشاشة','ملء الشاشة محظور · افتح في Chrome']};
  text('fullscreen-hint',hints[ui.language][status==='needs-activation'?0:1]);text('announcement',hint.textContent);
 }
@@ -286,10 +298,10 @@ async function loadData(){
   for(let i=0;i<Math.max(...groups.map(group=>group.length));i++)for(const group of groups)if(group[i])entranceCards.push(group[i]);
   arrival.load(entranceCards);
   // Explicit scene links are camera-free inspection shortcuts.
-  if(params.get('demo')==='1'&&topics.includes(requestedScene)){ui.entranceComplete=true;preview();openBriefing(requestedScene,{transition:false});if(params.get('step')==='guide')guide();if(params.get('step')==='align')align();if(params.get('step')==='result')finish();}
+  if(params.get('demo')==='1'&&topics.includes(requestedScene)){ui.entranceComplete=true;preview();openBriefing(requestedScene,{transition:false});if(params.get('step')==='guide')guide();if(params.get('step')==='align')align();if(params.get('step')==='result')finish();if(params.get('step')==='return'){finish();chapterView.seek(chapterView.sequence.duration);returnToCube();renderSceneTransition(clamp(Number(params.get('transitionTime'))||0,0,sceneTransition.duration));}}
   else if(ui.state!=='error'&&!ui.demo&&!ui.booting&&!ui.stream)startCamera();
  }catch(e){error('data',e);}
 }
 if(ui.previewRequested)ui.demo=true;setState('arrival');requestAnimationFrame(tick);loadData();if(!ui.previewRequested)startCamera();
 
-document.fonts.ready.then(()=>{if(ui.state!=='scene-transition')fitCube();chapterView.fontsChanged();renderer.fontsChanged();arrival.resize()});
+document.fonts.ready.then(()=>{if(!['scene-transition','scene-return'].includes(ui.state))fitCube();worldClockView.lastBucket=-1;chapterView.fontsChanged();renderer.fontsChanged();arrival.resize()});

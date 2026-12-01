@@ -1,7 +1,14 @@
-import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.12.2';
+import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.13.0';
 
-export const PROLOGUE_TIMING=Object.freeze({fact:5.5,minimumStory:4.5,readingTail:2.2,graphemesPerSecond:26,maxDelta:.1});
+export const PROLOGUE_TIMING=Object.freeze({fact:9,factLead:2.5,splitStep:.9,splitDuration:.68,splitLevels:4,factFade:1.5,minimumStory:4.5,readingTail:2.2,graphemesPerSecond:26,maxDelta:.1});
 const clamp=value=>Math.max(0,Math.min(1,value));
+const smooth=value=>{const t=clamp(value);return t*t*(3-2*t);};
+export function prologueGrid(elapsed,{reducedMotion=false}={}){
+ const t=PROLOGUE_TIMING,time=Number.isFinite(elapsed)?Math.max(0,elapsed):0,gridOpacity=1-smooth((time-t.fact+t.factFade)/t.factFade),captionOpacity=1-smooth((time-t.factLead)/.5);
+ if(reducedMotion||time<t.factLead)return {gridFrom:1,gridTo:1,gridMix:1,gridLevel:0,gridCount:1,gridOpacity,captionOpacity:reducedMotion?1:captionOpacity};
+ const local=time-t.factLead,index=Math.min(t.splitLevels-1,Math.floor(local/t.splitStep)),mix=smooth((local-index*t.splitStep)/t.splitDuration),from=2**index,to=from*2;
+ return {gridFrom:from,gridTo:to,gridMix:mix,gridLevel:index+(mix>=1?1:0),gridCount:to*to,gridOpacity,captionOpacity};
+}
 
 export function graphemes(text,language='en'){
  if(typeof Intl.Segmenter==='function')return [...new Intl.Segmenter(PROLOGUE_LOCALES[prologueLanguage(language)],{granularity:'grapheme'}).segment(text)].map(part=>part.segment);
@@ -50,8 +57,8 @@ export class PrologueSequence{
   while(index<this.phases.length-1&&this.elapsed+1e-8>=start+this.phases[index].duration){start+=this.phases[index].duration;index++;}
   const current=this.phases[index],phaseElapsed=Math.max(0,Math.min(current.duration,this.elapsed-start)),last=index===this.phases.length-1;
   const count=current.kind==='story'?(this.reducedMotion||ready?current.units.length:Math.min(current.units.length,Math.floor((phaseElapsed+1e-8)/current.typingDuration*current.units.length))):0;
-  const opacity=ready||this.reducedMotion?1:clamp(phaseElapsed/.5)*(last?1:clamp((current.duration-phaseElapsed)/.32));
+  const grid=current.kind==='fact'?prologueGrid(phaseElapsed,{reducedMotion:this.reducedMotion}):null,opacity=grid?clamp(phaseElapsed/.45)*grid.gridOpacity:ready||this.reducedMotion?1:clamp(phaseElapsed/.5)*(last?1:clamp((current.duration-phaseElapsed)/.32));
   return {...base,phase:ready?'ready':current.kind,phaseKey:current.kind+'-'+current.index,ready,index,factIndex:current.kind==='fact'?current.index:null,storyIndex:current.kind==='story'?current.index:null,
-   fact:current.fact||null,fullText:current.text||'',visibleText:current.kind==='story'?current.units.slice(0,count).join(''):'',phaseElapsed,phaseDuration:current.duration,phaseProgress:clamp(phaseElapsed/current.duration),opacity};
+   fact:current.fact||null,fullText:current.text||'',visibleText:current.kind==='story'?current.units.slice(0,count).join(''):'',phaseElapsed,phaseDuration:current.duration,phaseProgress:clamp(phaseElapsed/current.duration),opacity,...grid};
  }
 }

@@ -9,15 +9,16 @@ const payload=JSON.parse(await readFile(new URL('../dist/assets/global-facts.jso
 const advance=(sequence,seconds)=>{let snapshot;for(let t=0;t<seconds;t+=.01)snapshot=sequence.update(Math.min(.01,seconds-t));return snapshot||sequence.snapshot();};
 const scenes=['shelter','hold','space','thirst','offline','breathe'];
 
-test('every scene and language explains itself before the single readable impact statistic',()=>{
+test('every scene types its reason before the same readable explanation and falling-number pile used at the ending',()=>{
  for(const language of Object.keys(chapterCopy))for(const scene of scenes){
-  const sequence=new ChapterSequence(),text=chapterCopy[language][scene],facts=resolveChapterFacts(catalogue.cards(scene,language),scene,'intro');
+  const sequence=new ChapterSequence(),text=chapterCopy[language][scene],facts=resolveChapterFacts(catalogue.cards(scene,language),scene,'intro'),t=CHAPTER_OUTRO_TIMING;
   let snapshot=sequence.startIntro({text,facts,language,scene});assert.equal(snapshot.phase,'story');assert.ok(snapshot.visibleText.length>0);assert.equal(snapshot.count,1);
   snapshot=advance(sequence,sequence.typingDuration+.02);assert.equal(snapshot.visibleText,text);assert.equal(snapshot.typeDone,true);assert.equal(snapshot.phase,'story');
-  snapshot=advance(sequence,sequence.storyDuration-sequence.elapsed+.34);assert.equal(snapshot.phase,'impact');assert.ok(snapshot.offsetY<-.5);assert.equal(snapshot.landed,false);assert.ok(snapshot.scaleX>.9);
-  snapshot=advance(sequence,.28);assert.equal(snapshot.landed,true);assert.ok(Math.hypot(snapshot.shakeX,snapshot.shakeY)>0);
-  snapshot=advance(sequence,1);assert.equal(snapshot.phase,'impact');assert.equal(snapshot.offsetY,0);assert.equal(snapshot.scaleX,1);assert.equal(snapshot.scaleY,1);assert.equal(snapshot.shakeX,0);assert.equal(snapshot.shakeY,0);assert.ok(snapshot.captionOpacity>.99);
-  assert.equal(advance(sequence,10).done,true);
+  snapshot=advance(sequence,sequence.storyDuration-sequence.elapsed+.02);assert.equal(snapshot.phase,'label');assert.equal(snapshot.fact.id,facts[0].id);assert.equal(snapshot.count,1);
+  snapshot=advance(sequence,t.label);assert.equal(snapshot.phase,'pour');assert.equal(snapshot.mode,'intro');assert.equal(snapshot.index,0);
+  snapshot=advance(sequence,t.pour);assert.equal(snapshot.phase,'hold');
+  snapshot=advance(sequence,t.hold);assert.equal(snapshot.phase,'drain');
+  snapshot=advance(sequence,t.drain);assert.equal(snapshot.done,true);assert.equal(snapshot.progress,1);assert.equal(snapshot.count,1);
  }
 });
 test('the ending completes the first explanation, pour, hold and exit before revealing its second fact',()=>{
@@ -46,7 +47,7 @@ test('numeric rain preserves full count magnitudes and the correct percentage or
 });
 test('reduced motion keeps full text and the same two sourced ending facts with explicit reading time',()=>{
  const sequence=new ChapterSequence({reducedMotion:true});let snapshot=sequence.startIntro({text:'A complete reason for this scene.',facts:[{id:'number'}]});
- assert.equal(snapshot.visibleText,'A complete reason for this scene.');assert.ok(sequence.storyDuration>=4.3);snapshot=advance(sequence,sequence.storyDuration+.62);assert.equal(snapshot.scaleX,1);assert.equal(snapshot.scaleY,1);assert.equal(snapshot.offsetY,0);assert.equal(snapshot.shakeX,0);
+ assert.equal(snapshot.visibleText,'A complete reason for this scene.');assert.ok(sequence.storyDuration>=4.3);snapshot=advance(sequence,sequence.storyDuration+.62);assert.equal(snapshot.phase,'label');assert.equal(snapshot.reducedMotion,true);assert.equal(snapshot.fact.id,'number');assert.equal(snapshot.offsetY,undefined);assert.equal(snapshot.shakeX,undefined);
  snapshot=sequence.startOutro({facts:[{id:'one'},{id:'two'}]});assert.equal(snapshot.count,2);assert.ok(snapshot.duration>=20);assert.equal(advance(sequence,30).done,true);
  assert.deepEqual(chapterGraphemes('人👨‍👩‍👧‍👦a\u0301','zh'),['人','👨‍👩‍👧‍👦','a\u0301']);
 });
