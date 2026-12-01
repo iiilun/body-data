@@ -2,4 +2,5 @@
 .chapter[data-light="true"]{background:#fafaf8;color:#111}
 .chapter-canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
 .chapter-readable{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+body[data-state="briefing"] :is(#back,#fullscreen,#sources-toggle,#fullscreen-hint){translate:var(--chapter-shake-x,0px) var(--chapter-shake-y,0px);rotate:var(--chapter-shake-angle,0rad)}
 @media(prefers-reduced-motion:reduce){.chapter{scroll-behavior:auto}}

@@ -13,14 +13,18 @@ test('the centred caption stays supported until a real falling number strikes it
  const pile=setup(),initial=pile.caption.position.y;run(pile,2,{pour:false});assert.equal(pile.caption.position.y,initial);assert.equal(pile.summary().labelStruck,false);assert.equal(pile.bodies.length,1);
  run(pile,1.3,{pour:true});assert.equal(pile.summary().labelStruck,true);assert.ok(pile.caption.position.y>initial+100);assert.equal(pile.caption.isStatic,false);
 });
-test('a bounded population fills the upper viewport and holds a flat physical pile',()=>{
+test('a bounded population fills the upper viewport with a varied planar heap',()=>{
  const pile=run(setup(),5.2,{pour:true}),summary=pile.summary();assert.ok(summary.fill>=.85);assert.equal(summary.spawned,summary.target);assert.ok(summary.numbers<=180);assert.equal(pile.items.filter(item=>item.kind==='label').length,1);
  assert.ok(pile.items.some(item=>item.kind==='number'&&item.y>=0&&item.y<720*.2));
- for(const item of pile.items){assert.ok(Number.isFinite(item.x)&&Number.isFinite(item.y));assert.ok(Math.abs(item.angle)<.03);if(item.kind==='number')assert.equal(item.text,'99%');}
+ for(const item of pile.items){assert.ok(Number.isFinite(item.x)&&Number.isFinite(item.y)&&Number.isFinite(item.angle));if(item.kind==='number')assert.equal(item.text,'99%');}
  const numbers=pile.bodies.filter(body=>body.plugin.kind==='number');assert.ok(numbers.every(body=>body.bounds.max.x>=0&&body.bounds.min.x<=1280));
+ assert.ok(numbers.every(body=>Number.isFinite(body.inertia)));
+ run(pile,1.5,{pour:false});const visible=pile.bodies.filter(body=>body.plugin.kind==='number'&&body.bounds.min.y<720&&body.bounds.max.y>0),tilted=visible.filter(body=>Math.abs(Math.atan2(Math.sin(body.angle),Math.cos(body.angle)))>.2);
+ assert.ok(tilted.length>visible.length*.25,'the held heap must retain diagonals rather than return to upright rows');
 });
 test('release opens the floor and all existing material drops out without replacement',()=>{
- const pile=run(setup(),5.2,{pour:true}),spawned=pile.spawned,identities=pile.items.map(item=>item.id);pile.update(0,{release:true});assert.equal(pile.boundaries.length,0);assert.equal(pile.released,true);assert.deepEqual(pile.items.map(item=>item.id),identities);
+ const pile=run(setup(),5.2,{pour:true}),spawned=pile.spawned,identities=pile.items.map(item=>item.id),positions=pile.items.map(item=>[item.x,item.y]);pile.update(0,{release:true});assert.equal(pile.boundaries.length,0);assert.equal(pile.released,true);assert.deepEqual(pile.items.map(item=>item.id),identities);assert.deepEqual(pile.items.map(item=>[item.x,item.y]),positions);
+ assert.ok(pile.bodies.every(body=>body.velocity.y>=20&&Math.abs(body.angularVelocity)>=.05));assert.ok(pile.bodies.some(body=>body.velocity.x<0)&&pile.bodies.some(body=>body.velocity.x>0));
  run(pile,1.8,{pour:true,release:true});assert.equal(pile.spawned,spawned);assert.equal(pile.bodies.length,0);assert.equal(pile.summary().fill,0);
 });
 test('fixed physical time makes thirty and sixty frame rendering comparable',()=>{
@@ -33,13 +37,17 @@ test('paused and invalid clocks cannot accumulate spawn work or skip into a comp
 });
 test('different viewport shapes and long numeric values stay bounded and reset completely',()=>{
  for(const [width,height,value,measure]of [[640,360,'708,000,000',()=>370],[390,844,'5',()=>42],[1920,1080,'٢٫١',()=>180]]){
-  const pile=setup({width,height,value,measure});run(pile,5.2,{pour:true});assert.ok(pile.summary().numbers<=180);assert.ok(pile.items.every(item=>Number.isFinite(item.x)&&Number.isFinite(item.y)));run(pile,2,{release:true,pour:false});assert.equal(pile.bodies.length,0);
+  const pile=setup({width,height,value,measure});run(pile,5.2,{pour:true});assert.ok(pile.summary().numbers<=180);assert.ok(pile.items.every(item=>Number.isFinite(item.x)&&Number.isFinite(item.y)));run(pile,1.5,{pour:false});run(pile,1.8,{release:true,pour:false});assert.equal(pile.bodies.length,0);
   pile.reset({...options,width,height,value,measure});assert.equal(pile.spawned,0);assert.equal(pile.released,false);assert.equal(pile.labelStruck,false);assert.equal(pile.bodies.length,1);
  }
 });
-test('long values fill their lanes instead of leaving a broad permanent centre gutter',()=>{
+test('long values use tightly inset glyph colliders and broad spawn positions instead of fixed lanes',()=>{
  const pile=setup({value:'3,400,000,000',fontSize:72,measure:()=>460});assert.equal(pile.columns,2);
  const textWidth=460*pile.fontSize/72,laneWidth=1280/pile.columns;assert.ok(textWidth/laneWidth>=.92);assert.ok(textWidth/laneWidth<=.97);
+ assert.ok(pile.numberWidth<textWidth);assert.ok(pile.numberHeight<=pile.fontSize*.74);
+ for(let i=0;i<12;i++)pile.spawn();const xPositions=pile.items.filter(item=>item.kind==='number').map(item=>item.x);assert.equal(new Set(xPositions.map(x=>Math.round(x/20))).size>5,true);
+ assert.ok(pile.items.some(item=>item.kind==='number'&&item.angle<-.25)&&pile.items.some(item=>item.kind==='number'&&item.angle>.25));
+ assert.ok(pile.bodies.filter(body=>body.plugin.kind==='number').every(body=>Math.abs(body.angularVelocity)>.01));
  run(pile,5.2,{pour:true});assert.ok(pile.summary().fill>=.85);assert.ok(pile.summary().numbers<=180);
 });
 test('disposing a chapter clears its world, event handlers and material before the menu returns',()=>{

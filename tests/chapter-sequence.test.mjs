@@ -14,8 +14,9 @@ test('every scene and language explains itself before the single readable impact
   const sequence=new ChapterSequence(),text=chapterCopy[language][scene],facts=resolveChapterFacts(catalogue.cards(scene,language),scene,'intro');
   let snapshot=sequence.startIntro({text,facts,language,scene});assert.equal(snapshot.phase,'story');assert.ok(snapshot.visibleText.length>0);assert.equal(snapshot.count,1);
   snapshot=advance(sequence,sequence.typingDuration+.02);assert.equal(snapshot.visibleText,text);assert.equal(snapshot.typeDone,true);assert.equal(snapshot.phase,'story');
-  snapshot=advance(sequence,sequence.storyDuration-sequence.elapsed+.42);assert.equal(snapshot.phase,'impact');assert.ok(snapshot.valueScale>1.27);
-  snapshot=advance(sequence,.60);assert.equal(snapshot.phase,'impact');assert.ok(Math.abs(snapshot.valueScale-1)<.001);assert.ok(snapshot.captionOpacity>.99);
+  snapshot=advance(sequence,sequence.storyDuration-sequence.elapsed+.34);assert.equal(snapshot.phase,'impact');assert.ok(snapshot.offsetY<-.5);assert.equal(snapshot.landed,false);assert.ok(snapshot.scaleX>.9);
+  snapshot=advance(sequence,.28);assert.equal(snapshot.landed,true);assert.ok(Math.hypot(snapshot.shakeX,snapshot.shakeY)>0);
+  snapshot=advance(sequence,1);assert.equal(snapshot.phase,'impact');assert.equal(snapshot.offsetY,0);assert.equal(snapshot.scaleX,1);assert.equal(snapshot.scaleY,1);assert.equal(snapshot.shakeX,0);assert.equal(snapshot.shakeY,0);assert.ok(snapshot.captionOpacity>.99);
   assert.equal(advance(sequence,10).done,true);
  }
 });
@@ -34,16 +35,18 @@ test('pauses, invalid clocks and long stalls cannot skip reading or leave ghost 
  assert.ok(sequence.update(90).elapsed<=.1);sequence.reset();assert.equal(sequence.snapshot().mode,'idle');assert.equal(sequence.snapshot().done,false);
  sequence.startOutro({facts:[{id:'first'},{id:'second'},{id:'third'}]});assert.equal(sequence.snapshot().count,2);assert.equal(sequence.snapshot().elapsed,0);
 });
-test('numeric rain preserves the full magnitude of localized compact counts and places units outside the material',()=>{
+test('numeric rain preserves full count magnitudes and the correct percentage or ratio symbols without spacing',()=>{
  for(const language of Object.keys(chapterCopy))for(const scene of scenes)for(const card of resolveChapterFacts(catalogue.cards(scene,language),scene,'outro')){
-  const token=chapterNumber(card,language);assert.match(token,/\p{N}/u);assert.doesNotMatch(token,/\p{L}|[%×≈]/u);
-  assert.equal(token,new Intl.NumberFormat({en:'en-US',es:'es-ES',fr:'fr-FR',zh:'zh-TW',ja:'ja-JP',ko:'ko-KR',ar:'ar-EG'}[language],{maximumFractionDigits:2}).format(card.rawValue));
+  const token=chapterNumber(card,language);assert.match(token,/\p{N}/u);assert.doesNotMatch(token,/\p{L}|≈|\s/u);
+  const suffix=card.format==='percent'?'%':card.format==='ratio'?'×':'';
+  assert.equal(token,new Intl.NumberFormat({en:'en-US',es:'es-ES',fr:'fr-FR',zh:'zh-TW',ja:'ja-JP',ko:'ko-KR',ar:'ar-EG'}[language],{maximumFractionDigits:2}).format(card.rawValue).replace(/\s/gu,'')+suffix);
  }
  assert.equal(numericToken('≈ ٢١٫٨٩ µg/m³'),'٢١٫٨٩');assert.equal(numericToken('2.5×'),'2.5');assert.equal(numericToken('99%'),'99');
+ assert.equal(chapterNumber({value:'99%',rawValue:99,format:'percent'},'en'),'99%');assert.equal(chapterNumber({value:'≈ 708M',rawValue:708000000,format:'compact'},'fr'),'708000000');
 });
 test('reduced motion keeps full text and the same two sourced ending facts with explicit reading time',()=>{
  const sequence=new ChapterSequence({reducedMotion:true});let snapshot=sequence.startIntro({text:'A complete reason for this scene.',facts:[{id:'number'}]});
- assert.equal(snapshot.visibleText,'A complete reason for this scene.');assert.ok(sequence.storyDuration>=4.3);snapshot=advance(sequence,sequence.storyDuration+.42);assert.equal(snapshot.valueScale,1);
+ assert.equal(snapshot.visibleText,'A complete reason for this scene.');assert.ok(sequence.storyDuration>=4.3);snapshot=advance(sequence,sequence.storyDuration+.62);assert.equal(snapshot.scaleX,1);assert.equal(snapshot.scaleY,1);assert.equal(snapshot.offsetY,0);assert.equal(snapshot.shakeX,0);
  snapshot=sequence.startOutro({facts:[{id:'one'},{id:'two'}]});assert.equal(snapshot.count,2);assert.ok(snapshot.duration>=20);assert.equal(advance(sequence,30).done,true);
  assert.deepEqual(chapterGraphemes('人👨‍👩‍👧‍👦a\u0301','zh'),['人','👨‍👩‍👧‍👦','a\u0301']);
 });

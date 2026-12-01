@@ -1,10 +1,9 @@
-import {ChapterPile} from './chapter-pile.js?v=5.12.0';
-import {locales,dictionary} from './i18n.js?v=5.12.0';
+import {ChapterPile} from './chapter-pile.js?v=5.12.1';
+import {locales,dictionary} from './i18n.js?v=5.12.1';
+import {impactDrop} from './chapter-impact.js?v=5.12.1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const mix=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-const out=t=>1-(1-clamp(t,0,1))**3;
 const FONT='"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto Sans KR","Noto Sans Arabic",sans-serif';
 const fontFamily=language=>language==='ar'?'"Noto Sans Arabic",Arial,sans-serif':FONT;
 export const CHAPTER_OUTRO_TIMING=Object.freeze({label:2.5,pour:5.2,hold:1.5,drain:1.8});
@@ -12,11 +11,14 @@ const outroDuration=Object.values(CHAPTER_OUTRO_TIMING).reduce((a,b)=>a+b,0);
 export function chapterGraphemes(text,language='en'){
  try{return [...new Intl.Segmenter(locales[language]||language,{granularity:'grapheme'}).segment(String(text))].map(part=>part.segment);}catch{return Array.from(String(text));}
 }
-// The unit belongs to the caption, while the repeated material is numeric only.
+// Percentages and ratios retain their symbols; count magnitudes remain counts.
 export function numericToken(value){return String(value??'').match(/\p{N}[\p{N}\s.,\u066b\u066c\u00a0\u202f'’]*\p{N}|\p{N}/u)?.[0]?.trim()||'0';}
 export function chapterNumber(card,language='en'){
  const value=card?.rawValue??(typeof card?.value==='number'?card.value:null);
- return Number.isFinite(value)?new Intl.NumberFormat(locales[language]||locales.en,{maximumFractionDigits:2}).format(value):numericToken(card?.value);
+ const number=(Number.isFinite(value)?new Intl.NumberFormat(locales[language]||locales.en,{maximumFractionDigits:2}).format(value):numericToken(card?.value)).replace(/\s/gu,'');
+ const unit=typeof card?.unit==='object'?card.unit[language]||card.unit.en:card?.unit;
+ const percent=card?.format==='percent'||unit==='%'||/[%٪]/u.test(String(card?.value||'')),ratio=card?.format==='ratio'||unit==='×'||String(card?.value||'').includes('×');
+ return number+(percent?'%':ratio?'×':'');
 }
 export function chapterBidi(text,language){
  return language==='ar'?String(text).replace(/[A-Za-zµμ][A-Za-z0-9µμ.,\/³²+−-]*/gu,token=>'\u2066'+token+'\u2069'):String(text);
@@ -39,8 +41,8 @@ export class ChapterSequence{
   const done=this.mode!=='idle'&&this.elapsed>=this.duration,base={mode:this.mode,scene:this.scene,language:this.language,elapsed:this.elapsed,duration:this.duration,progress:this.duration?clamp(this.elapsed/this.duration,0,1):0,done,index:0,count:this.facts.length,phase:'idle',localElapsed:0,phaseProgress:0,fact:this.facts[0]||null,reducedMotion:this.reducedMotion};
   if(this.mode==='intro'){
    if(this.elapsed<this.storyDuration){const progress=this.typingDuration?clamp(this.elapsed/this.typingDuration,0,1):1,count=this.reducedMotion?this.graphemes.length:Math.max(1,Math.ceil(this.graphemes.length*progress));return {...base,phase:'story',localElapsed:this.elapsed,phaseProgress:this.elapsed/this.storyDuration,visibleText:this.graphemes.slice(0,count).join(''),typedCount:count,typeDone:progress>=1,opacity:this.reducedMotion?1:1-smooth((this.elapsed-this.storyDuration+.25)/.25)};}
-   const local=this.elapsed-this.storyDuration,scale=this.reducedMotion?1:local<.42?mix(.035,1.28,out(local/.42)):mix(1.28,1,out((local-.42)/.48)),opacity=this.reducedMotion?1:Math.min(smooth(local/.10),1-smooth((local-this.impactDuration+.32)/.32));
-   return {...base,phase:done?'done':'impact',localElapsed:local,phaseProgress:this.impactDuration?clamp(local/this.impactDuration,0,1):1,valueScale:scale,opacity,captionOpacity:this.reducedMotion?1:smooth((local-.45)/.35)*opacity};
+   const local=this.elapsed-this.storyDuration;
+   return {...base,phase:done?'done':'impact',localElapsed:local,phaseProgress:this.impactDuration?clamp(local/this.impactDuration,0,1):1,...impactDrop(local,{reducedMotion:this.reducedMotion})};
   }
   if(this.mode==='outro'){
    const index=Math.min(Math.max(0,this.facts.length-1),Math.floor(this.elapsed/outroDuration)),local=this.elapsed-index*outroDuration,t=CHAPTER_OUTRO_TIMING;
@@ -93,7 +95,7 @@ export class ChapterView{
   const view=this.doc.defaultView;this.width=Math.max(1,view?.innerWidth||this.root.clientWidth||1280);this.height=Math.max(1,view?.innerHeight||this.root.clientHeight||720);this.ratio=Math.min(view?.devicePixelRatio||1,2);this.canvas.width=Math.round(this.width*this.ratio);this.canvas.height=Math.round(this.height*this.ratio);this.ctx.setTransform(this.ratio,0,0,this.ratio,0,0);this.preparedIndex=-1;
   const snapshot=this.sequence.snapshot();if(snapshot.mode==='outro'&&snapshot.fact){this.preparePile(snapshot);this.rebuildPile(snapshot);}this.draw(snapshot);
  }
- type(size,weight=400,align='center',language=this.language){this.ctx.font=`${weight} ${size}px ${fontFamily(language)}`;this.ctx.textAlign=align;this.ctx.textBaseline='middle';this.ctx.direction=language==='ar'?'rtl':'ltr';if('letterSpacing'in this.ctx)this.ctx.letterSpacing=language==='ar'?'0px':`${-size*.025}px`;}
+ type(size,weight=400,align='center',language=this.language,tracking=-.025){this.ctx.font=`${weight} ${size}px ${fontFamily(language)}`;this.ctx.textAlign=align;this.ctx.textBaseline='middle';this.ctx.direction=language==='ar'?'rtl':'ltr';if('letterSpacing'in this.ctx)this.ctx.letterSpacing=language==='ar'?'0px':`${size*tracking}px`;}
  storyLayout(){
   const ctx=this.ctx,w=this.width,h=this.height,width=w*.78;let size=clamp(Math.min(w*.045,h*.077),25,64),lines;
   for(let n=0;n<7;n++){this.type(size,400);lines=wrap(ctx,this.sequence.text,width,this.language);if(lines.length*size*(this.language==='ar'?1.5:1.28)<=h*.56)break;size*=.90;}
@@ -105,9 +107,9 @@ export class ChapterView{
   let actualLabelSize=clamp(Math.min(w*.027,h*.047),21,42),labelLines,lineHeight;
   for(let attempt=0;attempt<8;attempt++){this.type(actualLabelSize,400);labelLines=balancedCaption(ctx,label,w*.61,this.language);lineHeight=actualLabelSize*(this.language==='ar'?1.4:1.18);if(labelLines.length<=4&&labelLines.length*lineHeight<=h*.42)break;actualLabelSize*=.88;}
   const labelWidth=Math.min(w*.72,Math.max(80,...labelLines.map(line=>ctx.measureText(line).width)));
-  let size=clamp(h*.105,52,100);this.type(size,300,'center','en');size=Math.min(size,size*w*.45/Math.max(1,ctx.measureText(value).width));size=Math.max(26,size);this.type(size,300,'center','en');
+  let size=clamp(h*.105,52,100);this.type(size,300,'center','en',-.055);size=Math.min(size,size*w*.45/Math.max(1,ctx.measureText(value).width));size=Math.max(26,size);this.type(size,300,'center','en',-.055);
   this.pileLayout={value,label,labelLines,labelSize:actualLabelSize,lineHeight,labelWidth,fontSize:size};
-  this.pile.reset({width:w,height:h,value,label,labelLines,fontSize:size,labelFontSize:actualLabelSize,lineHeight,labelWidth,measure:text=>{this.type(size,300,'center','en');return ctx.measureText(text).width;}});
+  this.pile.reset({width:w,height:h,value,label,labelLines,fontSize:size,labelFontSize:actualLabelSize,lineHeight,labelWidth,measure:text=>{this.type(size,300,'center','en',-.055);return ctx.measureText(text).width;}});
  }
  rebuildPile(snapshot){if(this.reducedMotion)return;const t=CHAPTER_OUTRO_TIMING;for(let elapsed=t.label;elapsed<snapshot.localElapsed;elapsed+=1/60)this.pile.update(Math.min(1/60,snapshot.localElapsed-elapsed),{pour:elapsed<t.label+t.pour,release:elapsed>=t.label+t.pour+t.hold});}
  update(dt,{draw=true}={}){
@@ -131,7 +133,7 @@ export class ChapterView{
  }
  paintImpact(snapshot){
   const card=snapshot.fact;if(!card)return;const ctx=this.ctx,w=this.width,h=this.height,value=String(card.value??''),preferred=h*.66;
-  this.type(preferred,300);const size=Math.min(preferred,preferred*w*.88/Math.max(1,ctx.measureText(value).width));ctx.save();ctx.globalAlpha=snapshot.opacity??1;ctx.translate(w*.5,h*.415);ctx.scale(snapshot.valueScale??1,snapshot.valueScale??1);this.type(size,300);ctx.fillStyle=this.foreground;ctx.fillText(value,0,0);ctx.restore();
+  this.type(preferred,300);const size=Math.min(preferred,preferred*w*.88/Math.max(1,ctx.measureText(value).width));ctx.save();ctx.globalAlpha=snapshot.opacity??1;ctx.translate(w*.5,h*.415+(snapshot.offsetY||0)*h);ctx.rotate(snapshot.rotation||0);ctx.scale(snapshot.scaleX??1,snapshot.scaleY??1);this.type(size,300);ctx.fillStyle=this.foreground;ctx.fillText(value,0,0);ctx.restore();
   ctx.save();ctx.globalAlpha=snapshot.captionOpacity??1;ctx.fillStyle=this.foreground;const labelSize=clamp(h*.034,20,32);this.type(labelSize,400);const lines=wrap(ctx,String(card.label||''),w*.78,this.language).slice(0,3);lines.forEach((line,i)=>ctx.fillText(chapterBidi(line,this.language),w*.5,h*.66+i*labelSize*1.2));ctx.restore();this.paintContext(card,{opacity:snapshot.captionOpacity??1});
  }
  paintOutro(snapshot){
@@ -146,16 +148,22 @@ export class ChapterView{
    ctx.save();ctx.globalAlpha=entering;ctx.fillStyle=this.foreground;
    for(const item of this.pile.items){if(item.y-item.height/2>h+80||item.y+item.height/2<-120)continue;ctx.save();ctx.translate(item.x,item.y);ctx.rotate(item.angle||0);
     if(item.kind==='label'){this.type(item.fontSize||layout.labelSize,400);const lines=item.lines||layout.labelLines,lineHeight=item.lineHeight||layout.lineHeight;for(let i=0;i<lines.length;i++)ctx.fillText(chapterBidi(lines[i],this.language),0,(i-(lines.length-1)/2)*lineHeight);}
-    else{this.type(item.fontSize||layout.fontSize,300,'center','en');ctx.fillText(item.text??layout.value,0,0);}ctx.restore();
+    else{this.type(item.fontSize||layout.fontSize,300,'center','en',-.055);ctx.fillText(item.text??layout.value,0,0);}ctx.restore();
    }ctx.restore();
   }
  }
  draw(snapshot){
   const ctx=this.ctx,w=this.width,h=this.height;ctx.save();ctx.setTransform(this.ratio,0,0,this.ratio,0,0);ctx.fillStyle=this.background||'#000';ctx.fillRect(0,0,w,h);ctx.fillStyle=this.foreground||'#fff';
+  const shaking=snapshot.mode==='intro'&&snapshot.phase==='impact',shakeX=shaking?(snapshot.shakeX||0)*h:0,shakeY=shaking?(snapshot.shakeY||0)*h:0,shakeRotation=shaking?snapshot.shakeRotation||0:0;
+  this.screenShake(shakeX,shakeY,shakeRotation);ctx.translate(w*.5+shakeX,h*.5+shakeY);ctx.rotate(shakeRotation);ctx.translate(-w*.5,-h*.5);
   if(snapshot.mode==='intro'){if(snapshot.phase==='story')this.paintStory(snapshot);else this.paintImpact(snapshot);}
   else if(snapshot.mode==='outro'&&snapshot.fact)this.paintOutro(snapshot);
   if(snapshot.mode!=='idle'){ctx.globalAlpha=this.light ? .17 : .25;ctx.fillStyle=this.foreground;ctx.fillRect(w*.05,h-25,w*.90-48,2);ctx.globalAlpha=.95;ctx.fillRect(w*.05,h-25,(w*.90-48)*snapshot.progress,2);}
   ctx.restore();
   const key=[snapshot.mode,snapshot.phase,snapshot.index].join(':');if(key!==this.announcementKey){this.announcementKey=key;this.readable.textContent=snapshot.mode==='intro'&&snapshot.phase==='story'?this.sequence.text:[snapshot.fact?.value,snapshot.fact?.label,snapshot.fact?.scope,snapshot.fact?.yearText||snapshot.fact?.year].filter(Boolean).join(' · ');}
+ }
+ screenShake(x=0,y=0,rotation=0){
+  const key=[x,y,rotation].join(':');if(key===this.shakeKey)return;this.shakeKey=key;
+  const style=this.doc.documentElement.style;style.setProperty('--chapter-shake-x',x.toFixed(3)+'px');style.setProperty('--chapter-shake-y',y.toFixed(3)+'px');style.setProperty('--chapter-shake-angle',rotation.toFixed(6)+'rad');
  }
 }
