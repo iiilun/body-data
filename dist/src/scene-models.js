@@ -1,4 +1,4 @@
-import {clamp,lerp,hash,smoothstep} from './math.js?v=5.14.1';
+import {clamp,lerp,hash,smoothstep} from './math.js?v=5.15.0';
 
 export function materialKey(cell,pose){
  if(!pose?.[11]||!pose?.[12])return cell.id;
@@ -27,23 +27,32 @@ export function shadeAt(cell,blockers,width,height){
  for(const blocker of blockers){
   const a=blocker.a||blocker,b=blocker.b||a;if(!blocker.a&&a.y>height*.5)continue;
   const radius=blocker.radius??width*.19,depth=Math.max(0,cell.y-Math.min(a.y,b.y)),softness=width*.008+depth*.012;
-  const distance=rayLimbDistance(cell,a,b);shade=Math.max(shade,smoothstep(-softness,softness,radius-distance));
+  const distance=rayLimbDistance(cell,a,b);shade=Math.max(shade,smoothstep(-softness,softness,radius-distance)*(blocker.weight??1));
  if(shade>=1)return 1;}return shade;
 }
-export function shelterOccluders(pose,hands,height){
+export function shelterOccluders(pose,hands,height,padding=0){
  const blockers=[];
- for(const hand of hands.filter(h=>h.y<height*.5)){
+ for(const hand of hands){
   const points=hand.landmarks,span=hand.span;
   if(points?.length===21){
    const radius=Math.max(height*.009,(span||height*.08)*.13);
-   blockers.push({a:points[5],b:points[17],radius:radius*2.2});
-   for(const chain of [[0,2,4],[5,6,8],[9,10,12],[13,14,16],[17,18,20]])for(let j=0;j<chain.length-1;j++)blockers.push({a:points[chain[j]],b:points[chain[j+1]],radius:radius*.58});
+   blockers.push({id:hand.id+':palm',a:points[0],b:points[9],radius:radius*2+padding});
+   blockers.push({id:hand.id+':knuckles',a:points[5],b:points[17],radius:radius*2.2+padding});
+   let nearest=null;for(const i of [15,16]){const p=pose[i];if(p&&(p.visibility??1)>.25&&(!nearest||Math.hypot(p.x-points[0].x,p.y-points[0].y)<nearest.distance))nearest={p,distance:Math.hypot(p.x-points[0].x,p.y-points[0].y)};}if(nearest&&nearest.distance<height*.22)blockers.push({id:hand.id+':wrist',a:nearest.p,b:points[0],radius:height*.022+padding});
+   for(const chain of [[0,2,4],[5,6,8],[9,10,12],[13,14,16],[17,18,20]])for(let j=0;j<chain.length-1;j++)blockers.push({id:hand.id+':finger'+chain[0]+':'+j,a:points[chain[j]],b:points[chain[j+1]],radius:radius*.58+padding*.45});
   }else blockers.push({...hand,radius:span?Math.max(height*.022,span*.55):undefined});
  }
  for(const chain of [[11,13,15],[12,14,16]]){
   if(chain.some(i=>!pose[i]||(pose[i].visibility??1)<.35))continue;
-  for(let j=0;j<2;j++)blockers.push({id:'shade-'+chain[j],a:pose[chain[j]],b:pose[chain[j+1]],radius:height*(j?.019:.025)});
+  for(let j=0;j<2;j++)blockers.push({id:'shade-'+chain[j],a:pose[chain[j]],b:pose[chain[j+1]],radius:height*(j?.019:.025)+padding});
  }return blockers;
+}
+// The live mosaic and its shadow share exactly the same arm material. This
+// avoids a second hand/pose estimate leaving a dark gap above the visible arm.
+export function shelterPixelOccluders(cells,hands,block){
+ const columns=new Map();for(const cell of cells){if(!String(cell.material||'').startsWith('arm')&&!hands.some(h=>Math.hypot(cell.x-h.x,cell.y-h.y)<Math.max(h.span||0,block*1.5)))continue;
+  const id='pixel-arm:'+Math.round(cell.x/block),old=columns.get(id);if(old){old.a.y=Math.min(old.a.y,cell.y);old.b.y=Math.max(old.b.y,cell.y);}else columns.set(id,{id,a:{x:cell.x,y:cell.y},b:{x:cell.x,y:cell.y},radius:block*.51});
+ }return [...columns.values()];
 }
 export const WATER_CAPACITY=30;
 export class WaterCatch{

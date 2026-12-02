@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spacePressure,squeezeVoid,spaceLens} from '../dist/src/space-surface.js';
+import {spacePressure,squeezeVoid,spaceLens,spaceTextPosition,mergeSpaceIntervals} from '../dist/src/space-surface.js';
 import {Renderer} from '../dist/src/renderer.js';
 
 test('the housing void closes monotonically and disappears before the chapter ends',()=>{
@@ -24,4 +24,13 @@ test('SPACE activity bypasses camera colour sampling and mosaic painting complet
 test('the growing type lens remains ordered and allocates spacing with type size',()=>{
  for(const progress of [.25,.5,.8,1]){let x=-Infinity;for(let i=-1000;i<=2000;i+=8){const p=spaceLens({x:i,y:360},{x:640,y:360},progress,1280);assert.ok(p.x>x);assert.ok(p.scale>=.6);x=p.x;}}
  const a=spaceLens({x:640,y:360},{x:640,y:360},1,1280),b=spaceLens({x:648,y:360},{x:640,y:360},1,1280);assert.ok(b.x-a.x>8*3.5);assert.equal(a.scale,3.8);
+});
+
+test('text is distributed through free intervals, preserving the spaces between arms, torso and legs',()=>{
+ const obstacles=[[200,300],[450,600]],width=1000;for(let x=0;x<990;x+=7){const p=spaceTextPosition(x,9,obstacles,width);for(const [a,b]of obstacles)assert.ok(p.x+9*p.scale<=a+.001||p.x>=b-.001);}
+ const between=Array.from({length:100},(_,i)=>spaceTextPosition(i*10,9,obstacles,width));assert.ok(between.some(p=>p.x>=300&&p.x+9*p.scale<=450));assert.equal(spaceTextPosition(400,8,[],width).x,400);
+ assert.ok(spaceTextPosition(1400,8,obstacles,width).x>1000);assert.deepEqual(mergeSpaceIntervals([[200,210],[205,240],[280,300]]),[[200,240],[280,300]]);
+});
+test('SPACE can only paint text; a stencil, body image, clipping or erasing pass cannot return',async()=>{
+ const {readFile}=await import('node:fs/promises'),source=await readFile(new URL('../dist/src/space-surface.js',import.meta.url),'utf8');assert.doesNotMatch(source,/globalCompositeOperation|destination-out|putImageData|createImageData|ctx\.clip|ctx\.fillRect/);assert.equal((source.match(/ctx\.drawImage/g)||[]).length,1);assert.match(source,/drawImage\(this.atlas/);
 });

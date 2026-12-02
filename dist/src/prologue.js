@@ -1,5 +1,5 @@
-import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.14.1';
-import {readingTiming} from './reading.js?v=5.14.1';
+import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.15.0';
+import {readingTiming} from './reading.js?v=5.15.0';
 
 export const PROLOGUE_TIMING=Object.freeze({fact:18,factLead:3,splitStep:3,splitDuration:.85,splitLevels:3,factFade:1.5,minimumStory:4.5,readingTail:2.2,graphemesPerSecond:26,maxDelta:.1});
 const clamp=value=>value>=1-1e-10?1:value<=1e-10?0:value;

@@ -1,5 +1,5 @@
-import {clamp,lerp} from './math.js?v=5.14.1';
-import {shadeAt} from './scene-models.js?v=5.14.1';
+import {clamp,lerp} from './math.js?v=5.15.0';
+import {shadeAt} from './scene-models.js?v=5.15.0';
 
 const palette=[[8,10,42],[35,28,132],[109,17,167],[199,23,106],[245,66,33],[255,157,31],[255,231,114],[255,253,226]];
 // RGB luminance drives an artistic false-colour palette, never measured temperature.
@@ -25,11 +25,9 @@ export class HeatHaze{
   const options={width,height:viewportHeight,depth,occluders},clean=this.clean.ctx,warp=this.warp.ctx,mask=this.mask.ctx;
   clean.setTransform(scale,0,0,scale,0,0);clean.clearRect(0,0,width,height);paint(clean);
   warp.clearRect(0,0,w,h);warp.imageSmoothingEnabled=true;
-  const tileW=72,tileH=7;
-  for(let y=0;y<h;y+=tileH)for(let x=0;x<w;x+=tileW){
-   const sample=heatSample((x+tileW/2)/scale,(y+tileH/2)/scale,time,options),sw=Math.min(tileW+.8,w-x),sh=Math.min(tileH+.5,h-y);
-   warp.drawImage(this.clean.canvas,x,y,sw,sh,x+sample.dx*scale-(sample.scale-1)*sw/2,y+sample.dy*scale,sw*sample.scale,sh*sample.scale);
-  }
+  // One continuous displacement per strip: no independently scaled tiles,
+  // duplicated glyph edges or geometry seams crossing the live shadow.
+  const strip=6;for(let y=0;y<h;y+=strip){const dx=(Math.sin(y*.028-time*1.3)+Math.sin(y*.061-time*1.8)*.3)*1.6*scale;warp.drawImage(this.clean.canvas,0,y,w,Math.min(strip,h-y),dx,y,w,Math.min(strip,h-y));}
   // A coarse smooth alpha field is sufficient; the large mosaic uses the same shadeAt.
   mask.clearRect(0,0,this.mask.canvas.width,this.mask.canvas.height);this.shadow.ctx.clearRect(0,0,this.mask.canvas.width,this.mask.canvas.height);
   for(let y=0;y<this.mask.canvas.height;y++)for(let x=0;x<this.mask.canvas.width;x++){

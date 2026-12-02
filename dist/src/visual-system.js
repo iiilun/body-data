@@ -1,4 +1,4 @@
-import {clamp,lerp} from './math.js?v=5.14.1';
+import {clamp,lerp} from './math.js?v=5.15.0';
 export const MOSAIC_COLUMNS=48;
 export const MOSAIC_ROWS=36;
 

@@ -1,19 +1,20 @@
-import {clamp,lerp,pointToScreen,hash} from './math.js?v=5.14.1';
-import {number} from './i18n.js?v=5.14.1';
-import {colourMosaic,artworkGeometry,typeSystem,MOSAIC_COLUMNS,compressToRoom} from './visual-system.js?v=5.14.1';
-import {RigidCare,PixelMelt} from './rigid-physics.js?v=5.14.1';
-import {SilhouetteType,DataFlow,backgroundType,spaceType} from './spatial-type.js?v=5.14.1';
-import {VacancyCity,materialKey,offlineTime,careSag,shelterOccluders} from './scene-models.js?v=5.14.1';
-import {Condensation,glassContact,previewHand} from './glass-model.js?v=5.14.1';
-import {GlassSurface} from './glass-renderer.js?v=5.14.1';
-import {HeatHaze,thermalColor,heatSample} from './heat.js?v=5.14.1';
-import {framePose} from './controls.js?v=5.14.1';
-import {sceneWords} from './scene-copy.js?v=5.14.1';
-import {paintHuman,paintBreatheGuide} from './human-guide.js?v=5.14.1';
-import {CameraAlignment} from './camera-alignment.js?v=5.14.1';
-import {HandAlignment} from './hand-alignment.js?v=5.14.1';
-import {SpaceSurface} from './space-surface.js?v=5.14.1';
-import {BreatheSurface} from './breathe-renderer.js?v=5.14.1';
+import {clamp,lerp,pointToScreen,hash} from './math.js?v=5.15.0';
+import {number} from './i18n.js?v=5.15.0';
+import {colourMosaic,artworkGeometry,typeSystem,MOSAIC_COLUMNS,compressToRoom} from './visual-system.js?v=5.15.0';
+import {RigidCare,PixelMelt} from './rigid-physics.js?v=5.15.0';
+import {SilhouetteType,DataFlow,backgroundType,spaceType} from './spatial-type.js?v=5.15.0';
+import {VacancyCity,materialKey,offlineTime,careSag,shelterOccluders,shelterPixelOccluders} from './scene-models.js?v=5.15.0';
+import {Condensation,glassContact,previewHand} from './glass-model.js?v=5.15.0';
+import {GlassSurface} from './glass-renderer.js?v=5.15.0';
+import {HeatHaze,thermalColor,heatSample} from './heat.js?v=5.15.0';
+import {framePose} from './controls.js?v=5.15.0';
+import {sceneWords} from './scene-copy.js?v=5.15.0';
+import {paintHuman,paintBreatheGuide} from './human-guide.js?v=5.15.0';
+import {CameraAlignment} from './camera-alignment.js?v=5.15.0';
+import {HandAlignment} from './hand-alignment.js?v=5.15.0';
+import {ShelterShadow} from './shelter-shadow.js?v=5.15.0';
+import {SpaceSurface} from './space-surface.js?v=5.15.0';
+import {BreatheSurface} from './breathe-renderer.js?v=5.15.0';
 const FONT='"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto Sans KR","Noto Sans Arabic",sans-serif';
 export function demoPose(time,scene='space'){
  const p=framePose(scene),sway=Math.sin(time*.24)*.012;
@@ -24,10 +25,10 @@ export class Renderer{
  constructor(canvas){
   this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});this.sample=document.createElement('canvas');this.sc=this.sample.getContext('2d',{willReadFrequently:true});this.cameraAlignment=new CameraAlignment();
   this.cells=[];this.placed=[];this.preview=null;this.lastSample=-1;this.physics=new RigidCare();this.melt=new PixelMelt();this.field=new SilhouetteType();this.spaceSurface=new SpaceSurface();this.flow=new DataFlow();this.haze=new HeatHaze();this.glass=new Condensation();this.glassView=new GlassSurface();this.city=new VacancyCity();this.air=new BreatheSurface();this.handAlignment=new HandAlignment();this.resize();this.reset('');
-  fetch('./assets/preview-person.json?v=5.14.1').then(r=>r.json()).then(p=>this.preview=p).catch(()=>{});
+  fetch('./assets/preview-person.json?v=5.15.0').then(r=>r.json()).then(p=>this.preview=p).catch(()=>{});
  }
  resize(){this.width=innerWidth;this.height=innerHeight;const d=Math.min(devicePixelRatio||1,2);this.canvas.width=Math.round(this.width*d);this.canvas.height=Math.round(this.height*d);this.ctx.setTransform(d,0,0,d,0,0);this.ctx.imageSmoothingEnabled=false;this.outline=null;this.cardLayouts=new Map();}
- reset(scene){this.scene=scene;this.physics.reset();this.melt.reset();this.field=new SilhouetteType();this.spaceSurface=new SpaceSurface();this.flow=new DataFlow();this.glass.reset();this.city.reset();this.air.reset();this.handAlignment.reset();this.lastSample=-1;this.seeded=false;this.history=[];this.lastHistory=-1;this.outline=null;}
+ reset(scene){this.scene=scene;this.shadowTracker=new ShelterShadow();this.physics.reset();this.melt.reset();this.field=new SilhouetteType();this.spaceSurface=new SpaceSurface();this.flow=new DataFlow();this.glass.reset();this.city.reset();this.air.reset();this.handAlignment.reset();this.lastSample=-1;this.seeded=false;this.history=[];this.lastHistory=-1;this.outline=null;}
  geometry(aspect=4/3){return artworkGeometry(this.width,this.height,aspect);}
  sampleBody(c){
   if(c.time-this.lastSample<1/30)return;this.lastSample=c.time;
@@ -83,10 +84,10 @@ export class Renderer{
   for(const b of this.physics.bodies)this.drawCard(b.plugin.card,b.position.x,b.position.y,c,{angle:b.angle,center:true,color:'#000',width:b.plugin.width});
  }
  shelter(c){
-  const hands=c.hands.map(h=>c.demo&&!h.landmarks?{...previewHand(h.x,h.y,.055),...h}:h).map(h=>({...h,...this.project(h,c),span:h.span?h.span*c.g.width:undefined,landmarks:h.landmarks?.map(p=>this.project(p,c))})),pose=c.pose.map(p=>({...p,...this.project(p,c)})),occluders=shelterOccluders(pose,hands,c.height);
+  const hands=c.hands.map(h=>c.demo&&!h.landmarks?{...previewHand(h.x,h.y,.055),...h}:h).map(h=>({...h,...this.project(h,c),span:h.span?h.span*c.g.width:undefined,landmarks:h.landmarks?.map(p=>this.project(p,c))})),pose=c.pose.map(p=>({...p,...this.project(p,c)})),pixelsForShadow=shelterPixelOccluders(this.placed.filter(cell=>!this.melt.pixels?.get(cell.material??cell.id)?.free),hands,c.g?.block||20),raw=this.placed.length?pixelsForShadow:shelterOccluders(pose,hands,c.height),occluders=(this.shadowTracker??=new ShelterShadow()).update(c.dt,raw);
   if(c.demo&&c.dt===0&&c.elapsed>0&&!this.seeded){this.seeded=true;for(let t=0;t<c.elapsed;t+=1/30)this.melt.update(1/30,this.placed,hands,{...c,occluders,block:c.g.block,progress:t/45});}
   const pixels=this.melt.update(c.dt,this.placed,hands,{...c,occluders,block:c.g.block});
-  const depth=c.height*(.35+c.progress*1.3-this.melt.cooling*.2),ctx=this.ctx,light=ctx.createLinearGradient(0,0,0,Math.max(100,depth));
+  const depth=c.height*(.35+c.progress*1.3),ctx=this.ctx,light=ctx.createLinearGradient(0,0,0,Math.max(100,depth));
   light.addColorStop(0,'#ff321a');light.addColorStop(.38,'#bd1709');light.addColorStop(1,'#000');ctx.fillStyle=light;ctx.fillRect(0,0,c.width,c.height);
   this.haze.draw(ctx,{width:c.width,height:c.height,viewportHeight:c.height,time:c.elapsed,depth,occluders,paint:context=>this.flowFacts(c,{context,alpha:.62,speed:48+78*c.progress})});
   const b=c.g.block;
