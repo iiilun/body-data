@@ -13,7 +13,11 @@ test('every scene types its reason before the same readable explanation and fall
  for(const language of Object.keys(chapterCopy))for(const scene of scenes){
   const sequence=new ChapterSequence(),text=chapterCopy[language][scene],facts=resolveChapterFacts(catalogue.cards(scene,language),scene,'intro'),t=CHAPTER_OUTRO_TIMING;
   let snapshot=sequence.startIntro({text,facts,language,scene});assert.equal(snapshot.phase,'story');assert.ok(snapshot.visibleText.length>0);assert.equal(snapshot.count,1);
-  snapshot=advance(sequence,sequence.typingDuration+.02);assert.equal(snapshot.visibleText,text);assert.equal(snapshot.typeDone,true);assert.equal(snapshot.phase,'story');
+  const pages=[];for(const [index,page]of sequence.pages.entries()){
+   snapshot=advance(sequence,page.start+page.typingDuration+.02-sequence.elapsed);assert.equal(snapshot.visibleText,page.text);assert.equal(snapshot.fullText,page.text);assert.equal(snapshot.typeDone,true);assert.equal(snapshot.phase,'story');assert.equal(snapshot.pageIndex,index);pages.push(snapshot.visibleText);
+   assert.ok(page.duration-page.typingDuration>=2.09);assert.equal(snapshot.done,false);
+  }
+  assert.equal(pages.join('').replace(/\s/gu,''),text.replace(/\s/gu,''),'every authored word must be shown before numbers enter');
   snapshot=advance(sequence,sequence.storyDuration-sequence.elapsed+.02);assert.equal(snapshot.phase,'label');assert.equal(snapshot.fact.id,facts[0].id);assert.equal(snapshot.count,1);
   snapshot=advance(sequence,t.label);assert.equal(snapshot.phase,'pour');assert.equal(snapshot.mode,'intro');assert.equal(snapshot.index,0);
   snapshot=advance(sequence,t.pour);assert.equal(snapshot.phase,'hold');

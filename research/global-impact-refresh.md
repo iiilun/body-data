@@ -115,3 +115,7 @@ The direct 2025 death table was not readable through the research browser, so no
 ## Refresh / generator audit
 
 The repository has only `scripts/serve.mjs` under runtime scripts. The historical `research/refresh_raw.py`, `research/build_snapshot.py`, `research/refresh_v4_regional.py` and `research/live_fetch.mjs` refresh raw/research snapshots and do not write `dist/assets/global-facts.json`. No generator was found that could restore the previous country comparisons to the active collection. The current global-impact catalogue is deliberately curated and guarded by `tests/breathe-data.test.mjs` and `tests/v5.test.mjs`.
+
+
+## 2026-12-02 opening overview update
+The single opening overview combines the existing 60 global observations with four distinct ILO/UNICEF 2024 child-labour observations: 138 million aged 5–17 in child labour; 54 million in hazardous work; about 84 million in agricultural child labour; and 7.8% of all children aged 5–17 in child labour. These are overlapping indicators with different denominators, never additive. Verified against https://www.ilo.org/resource/other/2024-global-estimates-child-labour-frequently-asked-questions (2025-06-11), results and sector sections. The overview progresses 1→4→16→64 once, then fades into the updated author story.

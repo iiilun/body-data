@@ -7,11 +7,11 @@ import {Catalogue} from '../dist/src/catalogue.js';
 const source=JSON.parse(await readFile(new URL('../dist/assets/global-facts.json',import.meta.url),'utf8'));
 const scenes=['shelter','hold','space','thirst','offline','breathe'],languages=['en','zh','es','fr','ja','ko','ar'];
 
-test('each scene has a short rationale in all seven languages without invented numerical claims',()=>{
+test('each scene has a complete long-form introduction in all seven languages without invented numerical claims',()=>{
  for(const language of languages){
   assert.deepEqual(Object.keys(chapterCopy[language]).sort(),[...scenes].sort());
   assert.equal(new Set(Object.values(chapterCopy[language])).size,6);
-  for(const scene of scenes){const copy=chapterCopy[language][scene];assert.ok(copy.length>15&&copy.length<220,`${language}/${scene}`);assert.doesNotMatch(copy,/\d/);}
+  for(const scene of scenes){const copy=chapterCopy[language][scene];assert.ok(copy.length>70,`${language}/${scene}`);assert.doesNotMatch(copy,/\d/);}
  }
 });
 

@@ -1,4 +1,4 @@
-import {dictionary,number,compact,countryName} from './i18n.js?v=5.13.0';
+import {dictionary,number,compact,countryName} from './i18n.js?v=5.13.1';
 export function aggregateCarbon(rows,members,scope){
   if(scope==='en'){
     const world=rows.find(r=>r.countryiso3code==='WLD'&&Number.isFinite(r.value));

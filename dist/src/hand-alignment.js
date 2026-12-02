@@ -1,4 +1,4 @@
-import {maskContours} from './person-contour.js?v=5.13.0';
+import {maskContours} from './person-contour.js?v=5.13.1';
 
 // CSS-pixel hand coordinates; a body pose or segmentation mask is never needed.
 export function breatheHandMatch(hands=[],width=1280,height=720){

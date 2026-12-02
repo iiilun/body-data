@@ -1,16 +1,17 @@
-import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.13.0';
-import {ChapterSprites} from './chapter-view.js?v=5.13.0';
+import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.13.1';
+import {ChapterSprites} from './chapter-view.js?v=5.13.1';
 
 const NS='http://www.w3.org/2000/svg',sides=['front','back','right','left','top','bottom'];
 function node(doc,tag,className){const element=doc.createElement(tag);if(className)element.className=className;return element;}
 function svg(doc,tag,attributes){const element=doc.createElementNS(NS,tag);for(const [key,value]of Object.entries(attributes))element.setAttribute(key,String(value));return element;}
 function setText(element,value){if(element.textContent!==value)element.textContent=value;}
-export function prologueGridCells({from=1,to=from,mix=1,width,height,parentSize=1,childSize=1}){
- const clamp=value=>Math.max(0,Math.min(1,value)),smooth=value=>{const t=clamp(value);return t*t*(3-2*t);},progress=clamp(mix),cells=[];
- if(from!==to&&progress>.28&&progress<.31)return cells;
- const parent=from===to||progress<=.28,columns=parent?from:to,render=parent?'parent':'child',alpha=from===to?1:parent?1-smooth((progress-.12)/.16):smooth((progress-.31)/.22),scale=from===to?1:parent?1+(Math.max(.6,childSize/parentSize)-1)*smooth(progress/.28):.88+.12*smooth((progress-.31)/.69);
- for(let row=0;row<columns;row++)for(let column=0;column<columns;column++){
-  cells.push({left:column*width/columns,top:row*height/columns,width:width/columns,height:height/columns,x:(column+.5)*width/columns,y:parent&&columns===1?height*.36:(row+.5)*height/columns,scale,alpha,render});
+export function prologueGridCells({from=1,to=from,mix=1,width,height,count=64}){
+ const p=Math.max(0,Math.min(1,mix)),cells=[];
+ for(let i=0;i<Math.min(count,to*to);i++){
+  const existing=i<from*from,oldX=(i%from+.5)*width/from,oldY=(Math.floor(i/from)+.5)*height/from;
+  const x=(i%to+.5)*width/to,y=(Math.floor(i/to)+.5)*height/to;
+  const originX=existing?oldX:width*.5,originY=existing?oldY:height*.5;
+  cells.push({index:i,existing,x:existing?originX+(x-originX)*p:x,y:existing?originY+(y-originY)*p:y,width:existing?width/from+(width/to-width/from)*p:width/to,height:existing?height/from+(height/to-height/from)*p:height/to,alpha:existing?1:Math.max(0,Math.min(1,(p-.72)/.28)),scale:1});
  }
  return cells;
 }
@@ -28,7 +29,7 @@ export class PrologueView{
   this.continueButton=this.makeContinue();this.progress=node(this.doc,'div','prologue-progress');this.progress.setAttribute('aria-hidden','true');this.meter=node(this.doc,'i');this.progress.append(this.meter);
   root.replaceChildren(this.brand,this.content,this.continueButton,this.progress);
   this.measure=this.doc.createElement('canvas').getContext('2d');
-  this.onResize=()=>{this.clearGrid();this.fitValue();};this.doc.defaultView?.addEventListener('resize',this.onResize);this.doc.fonts?.addEventListener?.('loadingdone',this.onResize);
+  this.onResize=()=>{this.clearGrid();this.fitValue();this.fitStory();};this.doc.defaultView?.addEventListener('resize',this.onResize);this.doc.fonts?.addEventListener?.('loadingdone',this.onResize);
  }
  makeContinue(){
   const button=node(this.doc,'button','gesture-cube-button prologue-continue');button.id='prologue-continue';button.type='button';button.hidden=true;button.dataset.gestureTarget='prologue-continue';
@@ -38,6 +39,7 @@ export class PrologueView{
   for(const name of ['gesture-control-track','gesture-control-meter']){const circle=svg(this.doc,'circle',{cx:44,cy:44,r:39,pathLength:1});circle.classList.add(name);ring.append(circle);}button.append(stage,ring);return button;
  }
  start(snapshot){this.key=null;this.setProgress(0,false);return this.update(snapshot);}
+
  update(snapshot){
   if(!snapshot)return;
   const language=prologueLanguage(snapshot.language),copy=prologueCopy[language],phase=snapshot.phase;this.language=language;this.lastSnapshot=snapshot;
@@ -48,7 +50,7 @@ export class PrologueView{
   if(this.key!==snapshot.phaseKey){
    this.key=snapshot.phaseKey;
    if(snapshot.fact){this.clearGrid();setText(this.value,snapshot.fact.value);setText(this.label,snapshot.fact.label);setText(this.source,snapshot.fact.source);this.source.href=snapshot.fact.url;setText(this.year,' · '+snapshot.fact.year);this.fitValue();}
-   setText(this.sizer,snapshot.fullText||'');setText(this.readable,snapshot.fullText||'');
+   setText(this.sizer,snapshot.fullText||'');setText(this.readable,snapshot.fullText||'');this.fitStory();
   }
   setText(this.typed,snapshot.visibleText||'');if(phase==='fact')this.drawGrid(snapshot);return snapshot;
  }
@@ -59,26 +61,33 @@ export class PrologueView{
   this.measure.font=`300 ${preferred}px ${family}`;const measured=this.measure.measureText(this.value.textContent).width;
   this.root.style.setProperty('--prologue-value-size',Math.min(preferred,preferred*(width-padding*2)/Math.max(1,measured))+'px');if(this.lastSnapshot?.phase==='fact')this.drawGrid(this.lastSnapshot);
  }
- clearGrid(){for(const sprite of this.gridCache.values()){sprite.canvas.width=1;sprite.canvas.height=1;}this.gridCache.clear();}
+ fitStory(){
+  if(!this.sizer?.textContent||!this.story?.style)return;const view=this.doc.defaultView,w=this.root.clientWidth||view?.innerWidth||1280,h=this.root.clientHeight||view?.innerHeight||720,available=Math.max(80,Math.min(h*.64,h-216));let size=Math.min(68,Math.max(28,w*.041));
+  this.story.style.fontSize=size+'px';for(let attempt=0;attempt<12&&this.sizer.getBoundingClientRect().height>available&&size>16;attempt++){size=Math.max(16,size*.9);this.story.style.fontSize=size+'px';}
+ }
+ clearGrid(){for(const sprites of this.gridCache.values())for(const sprite of [sprites.number,sprites.label,sprites.meta]){sprite.canvas.width=1;sprite.canvas.height=1;}this.gridCache.clear();}
  drawGrid(snapshot){
   const view=this.doc.defaultView,width=this.root.clientWidth||view?.innerWidth||1280,height=this.root.clientHeight||view?.innerHeight||720,ratio=Math.min(view?.devicePixelRatio||1,2),ctx=this.gridContext;
   if(this.grid.width!==Math.round(width*ratio)||this.grid.height!==Math.round(height*ratio)){this.grid.width=Math.round(width*ratio);this.grid.height=Math.round(height*ratio);this.clearGrid();}
   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);const value=String(snapshot.fact?.value||'');
-  const sprite=columns=>{
-   if(this.gridCache.has(columns))return this.gridCache.get(columns);
-   const preferred=columns===1?Math.min(height*.43,width*.255,400):height/columns*.84,family=this.language==='ar'?'"Noto Sans Arabic",Arial,sans-serif':'"Helvetica Neue",Helvetica,Arial,sans-serif';this.measure.font=`300 ${preferred}px ${family}`;
-   const size=Math.min(preferred,preferred*(width/columns*.93)/Math.max(1,this.measure.measureText(value).width)),render=this.rasterizer.raster([value],{size,language:this.language,ratio,color:'#fff',tracking:-.045});render.size=size;this.gridCache.set(columns,render);return render;
-  };
-  const paint=(render,x,y,alpha=1,scale=1)=>{if(alpha<=0)return;ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.scale(scale,scale);ctx.drawImage(render.canvas,render.x,render.y,render.width,render.height);ctx.restore();};
-  const from=snapshot.gridFrom||1,to=snapshot.gridTo||from,mix=snapshot.gridMix??1,parent=sprite(from);
-  if(from===to){paint(parent,width*.5,height*.36);return;}
-  const child=sprite(to);
-  // The complete parent grid leaves before the complete child grid appears.
-  // Whole glyphs stay at regular cell centres throughout: no moving fragments,
-  // overlapping generations or quadrant cuts can manufacture malformed values.
-  for(const cell of prologueGridCells({from,to,mix,width,height,parentSize:parent.size,childSize:child.size})){
-   paint(cell.render==='parent'?parent:child,cell.x,cell.y,cell.alpha,cell.scale);
+  const facts=snapshot.gridFacts||[snapshot.fact],from=snapshot.gridFrom||1,to=snapshot.gridTo||from,mix=snapshot.gridMix??1;
+  this.label.hidden=this.citation.hidden=true;
+  const wrap=(text,size,maxWidth)=>{ctx.font=`400 ${size}px "Helvetica Neue",Helvetica,Arial,"Noto Sans Arabic",sans-serif`;const units=/^(zh|ja|ko)$/.test(this.language)?Array.from(text):text.split(/\s+/),join=/^(zh|ja|ko)$/.test(this.language)?'':' ',lines=[];let line='';for(const unit of units){const next=line?line+join+unit:unit;if(line&&ctx.measureText(next).width>maxWidth){lines.push(line);line=unit;}else line=next;}if(line)lines.push(line);return lines;};
+  for(const cell of prologueGridCells({from,to,mix,width,height,count:facts.length})){
+   if(cell.alpha<=0)continue;const fact=facts[cell.index],target=to,cw=width/target,ch=height/target,key=fact.id+':'+cell.index+':'+target;
+   let sprites=this.gridCache.get(key);
+   if(!sprites){
+    let size=Math.min(ch*.40,cw*.30);ctx.font=`300 ${size}px Helvetica,Arial`;size=Math.min(size,size*cw*.88/Math.max(1,ctx.measureText(fact.value).width));
+    let labelSize=Math.max(9,Math.min(26,ch*.12)),lines=wrap(String(fact.label),labelSize,cw*.88);while(lines.length*labelSize*1.2>ch*.34&&labelSize>7){labelSize*=.9;lines=wrap(String(fact.label),labelSize,cw*.88);}const label=this.rasterizer.raster(lines,{size:labelSize,lineHeight:labelSize*1.2,language:this.language,weight:400,ratio,color:'#ddd',tracking:0});
+    const number=this.rasterizer.raster([String(fact.value)],{size,language:this.language,ratio,color:'#fff',tracking:-.035});
+    const meta=this.rasterizer.raster([String(fact.year)+' · '+String(fact.source).split(' · ')[0].split('/')[0].trim()],{size:Math.max(7,Math.min(13,ch*.085)),language:this.language,ratio,color:'#888',tracking:0});
+    sprites={number,label,meta,labelHeight:lines.length*labelSize*1.2,canvas:number.canvas};this.gridCache.set(key,sprites);
+   }
+   const scale=cell.width/cw;ctx.save();ctx.globalAlpha=cell.alpha;ctx.translate(cell.x,cell.y);ctx.scale(scale,scale);
+   const draw=(sprite,y)=>ctx.drawImage(sprite.canvas,sprite.x,sprite.y+y,sprite.width,sprite.height);
+   draw(sprites.number,-ch*.20);draw(sprites.label,ch*.12);draw(sprites.meta,ch*.43);ctx.restore();
   }
+
  }
  setProgress(progress=0,active=false){this.continueButton.dataset.dwelling=String(!!active||progress>0);this.continueButton.style.setProperty('--gesture-progress',String(Math.max(0,Math.min(1,progress||0))));}
  destroy(){this.doc.defaultView?.removeEventListener('resize',this.onResize);this.doc.fonts?.removeEventListener?.('loadingdone',this.onResize);this.clearGrid();}

@@ -1,5 +1,6 @@
-import {ChapterPile} from './chapter-pile.js?v=5.13.0';
-import {locales,dictionary} from './i18n.js?v=5.13.0';
+import {ChapterPile} from './chapter-pile.js?v=5.13.1';
+import {locales,dictionary} from './i18n.js?v=5.13.1';
+import {readingPages,readingTiming} from './reading.js?v=5.13.1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
@@ -27,11 +28,11 @@ export function chapterBidi(text,language){
 // or invalid clock into skipped reading. The view owns only drawing and physics.
 export class ChapterSequence{
  constructor({reducedMotion=false}={}){this.reducedMotion=reducedMotion;this.reset();}
- reset(){this.mode='idle';this.elapsed=0;this.duration=0;this.facts=[];this.text='';this.graphemes=[];return this.snapshot();}
+ reset(){this.mode='idle';this.elapsed=0;this.duration=0;this.facts=[];this.text='';this.graphemes=[];this.pages=[];return this.snapshot();}
  startIntro({text='',facts=[],language='en',scene=''}={}){
   this.mode='intro';this.scene=scene;this.language=language;this.elapsed=0;this.facts=facts.slice(0,1);this.text=String(text);this.graphemes=chapterGraphemes(this.text,language);
-  const cjk=/^(zh|ja|ko)$/.test(language);this.typingDuration=this.reducedMotion?0:clamp(this.graphemes.length/(cjk?14:29),2.4,7.5);
-  this.storyDuration=this.reducedMotion?clamp(this.graphemes.length/(cjk?14:29)+1.8,4.3,8.5):this.typingDuration+1.35;
+  let start=0;this.pages=readingPages(this.text,language).map(text=>{const timing=readingTiming(text,language,{reducedMotion:this.reducedMotion}),page={text,graphemes:chapterGraphemes(text,language),start,...timing};start+=timing.duration;return page;});
+  this.typingDuration=this.pages.reduce((total,page)=>total+page.typingDuration,0);this.storyDuration=start;
   this.numberDuration=this.facts.length?outroDuration:0;this.duration=this.storyDuration+this.numberDuration;return this.snapshot();
  }
  startOutro({facts=[],language='en',scene=''}={}){this.mode='outro';this.scene=scene;this.language=language;this.elapsed=0;this.facts=facts.slice(0,2);this.duration=this.facts.length*outroDuration;return this.snapshot();}
@@ -39,7 +40,10 @@ export class ChapterSequence{
  snapshot(){
   const done=this.mode!=='idle'&&this.elapsed>=this.duration,base={mode:this.mode,scene:this.scene,language:this.language,elapsed:this.elapsed,duration:this.duration,progress:this.duration?clamp(this.elapsed/this.duration,0,1):0,done,index:0,count:this.facts.length,phase:'idle',localElapsed:0,phaseProgress:0,fact:this.facts[0]||null,reducedMotion:this.reducedMotion};
   if(this.mode==='intro'){
-   if(this.elapsed<this.storyDuration){const progress=this.typingDuration?clamp(this.elapsed/this.typingDuration,0,1):1,count=this.reducedMotion?this.graphemes.length:Math.max(1,Math.ceil(this.graphemes.length*progress));return {...base,phase:'story',localElapsed:this.elapsed,phaseProgress:this.elapsed/this.storyDuration,visibleText:this.graphemes.slice(0,count).join(''),typedCount:count,typeDone:progress>=1,opacity:this.reducedMotion?1:1-smooth((this.elapsed-this.storyDuration+.25)/.25)};}
+   if(this.elapsed<this.storyDuration){
+    const index=this.pages.findIndex(page=>this.elapsed<page.start+page.duration),page=this.pages[Math.max(0,index)],local=this.elapsed-page.start,progress=page.typingDuration?clamp(local/page.typingDuration,0,1):1,count=this.reducedMotion?page.graphemes.length:Math.max(1,Math.ceil(page.graphemes.length*progress));
+    return {...base,phase:'story',pageIndex:Math.max(0,index),pageCount:this.pages.length,fullText:page.text,localElapsed:local,phaseProgress:this.elapsed/this.storyDuration,visibleText:page.graphemes.slice(0,count).join(''),typedCount:count,typeDone:progress>=1,opacity:this.reducedMotion?1:Math.min(index===0?1:smooth(local/.22),1-smooth((local-page.duration+.28)/.28))};
+   }
    return this.pileSnapshot(base,this.elapsed-this.storyDuration,done,0);
   }
   if(this.mode==='outro'){
@@ -121,9 +125,9 @@ export class ChapterView{
   const snapshot=this.sequence.snapshot();if(snapshot.fact&&(snapshot.mode==='outro'||snapshot.mode==='intro'&&snapshot.phase!=='story')){this.preparePile(snapshot);this.rebuildPile(snapshot);}this.draw(snapshot);
  }
  type(size,weight=400,align='center',language=this.language,tracking=-.025){this.ctx.font=`${weight} ${size}px ${fontFamily(language)}`;this.ctx.textAlign=align;this.ctx.textBaseline='middle';this.ctx.direction=language==='ar'?'rtl':'ltr';if('letterSpacing'in this.ctx)this.ctx.letterSpacing=language==='ar'?'0px':`${size*tracking}px`;}
- storyLayout(){
+ storyLayout(text=this.sequence.text){
   const ctx=this.ctx,w=this.width,h=this.height,width=w*.78;let size=clamp(Math.min(w*.045,h*.077),25,64),lines;
-  for(let n=0;n<7;n++){this.type(size,400);lines=wrap(ctx,this.sequence.text,width,this.language);if(lines.length*size*(this.language==='ar'?1.5:1.28)<=h*.56)break;size*=.90;}
+  for(let n=0;n<12;n++){this.type(size,400);lines=wrap(ctx,text,width,this.language);if(lines.length*size*(this.language==='ar'?1.5:1.28)<=h*.56)break;size*=.90;}
   return {size,lines,lineHeight:size*(this.language==='ar'?1.5:1.28),width};
  }
  preparePile(snapshot){
@@ -153,7 +157,7 @@ export class ChapterView{
   this.type(clamp(h*.016,11,13),400);ctx.globalAlpha*=.76;const lines=wrap(ctx,String(card.source||''),w*.78,this.language).slice(0,2);lines.forEach((line,i)=>ctx.fillText(line,w*.5,h-57+i*15));ctx.restore();
  }
  paintStory(snapshot){
-  const ctx=this.ctx,w=this.width,h=this.height,layout=this.storyLayout(),full=snapshot.typeDone,shown=chapterGraphemes(snapshot.visibleText||'',this.language);let remaining=shown.length;
+  const ctx=this.ctx,w=this.width,h=this.height,layout=this.storyLayout(snapshot.fullText),full=snapshot.typeDone,shown=chapterGraphemes(snapshot.visibleText||'',this.language);let remaining=shown.length;
   ctx.save();ctx.globalAlpha=snapshot.opacity??1;ctx.fillStyle=this.foreground;this.type(layout.size,400,this.language==='ar'?'right':'left');const x=this.language==='ar'?w*.89:w*.11,top=h*.47-layout.lines.length*layout.lineHeight*.5;
   const joinLength=/^(zh|ja|ko)$/.test(this.language)?0:1;
   layout.lines.forEach((line,i)=>{const units=chapterGraphemes(line,this.language),count=full?units.length:clamp(remaining,0,units.length);ctx.fillText(units.slice(0,count).join(''),x,top+i*layout.lineHeight+layout.lineHeight*.5);remaining-=units.length+joinLength;});ctx.restore();
@@ -181,7 +185,7 @@ export class ChapterView{
   else if(snapshot.mode==='outro'&&snapshot.fact)this.paintOutro(snapshot);
   if(snapshot.mode!=='idle'){ctx.globalAlpha=this.light ? .17 : .25;ctx.fillStyle=this.foreground;ctx.fillRect(w*.05,h-25,w*.90-48,2);ctx.globalAlpha=.95;ctx.fillRect(w*.05,h-25,(w*.90-48)*snapshot.progress,2);}
   ctx.restore();
-  const key=[snapshot.mode,snapshot.phase,snapshot.index].join(':');if(key!==this.announcementKey){this.announcementKey=key;this.readable.textContent=snapshot.mode==='intro'&&snapshot.phase==='story'?this.sequence.text:[snapshot.fact?.value,snapshot.fact?.label,snapshot.fact?.scope,snapshot.fact?.yearText||snapshot.fact?.year].filter(Boolean).join(' · ');}
+  const key=[snapshot.mode,snapshot.phase,snapshot.index,snapshot.pageIndex].join(':');if(key!==this.announcementKey){this.announcementKey=key;this.readable.textContent=snapshot.mode==='intro'&&snapshot.phase==='story'?snapshot.fullText:[snapshot.fact?.value,snapshot.fact?.label,snapshot.fact?.scope,snapshot.fact?.yearText||snapshot.fact?.year].filter(Boolean).join(' · ');}
  }
  screenShake(x=0,y=0,rotation=0){
   const key=[x,y,rotation].join(':');if(key===this.shakeKey)return;this.shakeKey=key;

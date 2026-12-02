@@ -2,53 +2,53 @@ export const PROLOGUE_LOCALES={en:'en',es:'es',fr:'fr',zh:'zh-Hant',ja:'ja',ko:'
 
 export const prologueCopy={
  en:{title:'WHY',continue:'ENTER',stories:[
-  'The world moves forward. The basics of life still do not reach everyone.',
-  'This work brings distant data into a reality your body can feel.',
-  'Here, data becomes heat, weight, resistance and distance.',
-  'One body enters the realities of air, water, care, housing and connection.',
-  'We hope you leave remembering one number and caring about the people behind it.'
+  'The world keeps moving forward, yet still leaves so many people without even the bare essentials of life.',
+  'We are used to understanding this world through data, yet can so easily forget the human warmth these numbers came from.',
+  'In this work, data lands directly on your senses: becoming heat, becoming weight, becoming resistance, and becoming the distance between you and others.',
+  'Step into the image, and feel these divides with your own body.',
+  'If a number stays with you when you leave, you will also carry the memory of the real person behind it.'
  ]},
  es:{title:'POR QUÉ',continue:'ENTRAR',stories:[
-  'El mundo avanza. Lo esencial para vivir aún no llega a todas las personas.',
-  'Esta obra acerca los datos lejanos a una realidad que tu cuerpo puede sentir.',
-  'Aquí, los datos se convierten en calor, peso, resistencia y distancia.',
-  'Un solo cuerpo entra en las realidades del aire, el agua, los cuidados, la vivienda y la conexión.',
-  'Ojalá te lleves un número en la memoria y empieces a mirar a las personas que hay detrás.'
+  'El mundo sigue avanzando, pero aún deja a tantas personas al margen de las condiciones más básicas de vida.',
+  'Estamos acostumbrados a comprender este mundo a través de los datos, pero es muy fácil olvidar que estas cifras nacen del calor de vidas reales.',
+  'En esta obra, los datos llegan directamente a tus sentidos: se vuelven calor, se vuelven peso, se vuelven resistencia y también se vuelven la distancia entre tú y los demás.',
+  'Entra en la imagen y siente estas brechas con tu propio cuerpo.',
+  'Si al salir una cifra permanece en tu corazón, recordarás también a la persona real que hay detrás.'
  ]},
  fr:{title:'POURQUOI',continue:'ENTRER',stories:[
-  'Le monde avance. Les conditions essentielles de la vie ne parviennent toujours pas à tout le monde.',
-  'Cette œuvre rapproche les données lointaines d’une réalité que ton corps peut ressentir.',
-  'Ici, les données deviennent chaleur, poids, résistance et distance.',
-  'Un seul corps entre dans les réalités de l’air, de l’eau, du soin, du logement et de la connexion.',
-  'Nous espérons que tu repartiras avec un chiffre en mémoire et une attention pour les personnes qu’il représente.'
+  'Le monde continue d’avancer, mais laisse encore tant de personnes à l’écart des conditions les plus élémentaires de la vie.',
+  'Nous avons l’habitude de comprendre ce monde à travers les données, mais il est si facile d’oublier la chaleur humaine dont ces chiffres sont issus.',
+  'Dans cette œuvre, les données viennent toucher directement tes sens : elles deviennent chaleur, deviennent poids, deviennent résistance, et aussi la distance entre toi et les autres.',
+  'Entre dans l’image et ressens ces écarts avec ton propre corps.',
+  'Si un chiffre reste dans ton cœur quand tu pars, tu emporteras aussi le souvenir de la personne bien réelle qu’il représente.'
  ]},
  zh:{title:'為什麼',continue:'進入',stories:[
-  '世界在前進，生活的基本條件\n卻還沒有抵達每一個人。',
-  '這件作品，想讓遙遠的數據，\n成為身體感覺得到的現實。',
-  '這裡，數據成為熱、重量、阻力與距離。',
-  '用一個身體，走進空氣、水、照顧、\n居住與連線的現實。',
-  '希望你離開時，記住一個數字，\n也開始在意數字裡的人。'
+  '世界不斷往前，卻還是把許多人留在了最基本的生活線之外。',
+  '我們習慣用數據來理解這個世界，卻很容易忘了，這些數字原本是有溫度的。',
+  '在這件作品中，數據會直接落到你的感官上：變成熱能、變成重量、變成阻力，也變成你與他人的距離。',
+  '走進畫面裡吧，用自己的身體去感受這些落差。',
+  '離開時，若心裡還留著一個數字，你同時記住的也將是背後那個真實存在的人。'
  ]},
  ja:{title:'なぜ',continue:'入る',stories:[
-  '世界は前へ進んでいる。それでも、生きるための基本は、まだすべての人に届いていない。',
-  'この作品は、遠くのデータを、身体で感じられる現実へと近づける。',
-  'ここでは、データが熱、重さ、抵抗、距離になる。',
-  'ひとつの身体で、空気、水、ケア、住まい、つながりの現実に入っていく。',
-  'ここを出るとき、ひとつの数字を覚え、その向こうにいる人を気にかけてほしい。'
+  '世界は前へ進み続けている。それでも、多くの人は、生きるための最低限の条件さえ得られないまま、取り残されている。',
+  '私たちは、データを通してこの世界を理解することに慣れている。けれど、その数字には、もともと人の温もりがあったことを、いとも簡単に忘れてしまう。',
+  'この作品では、データがあなたの感覚に直接降りかかる。熱となり、重さとなり、抵抗となり、そして、あなたとほかの人との距離にもなる。',
+  '画面の中へ入って、自分の体で、こうした隔たりを感じてみてほしい。',
+  'ここを離れるとき、心にひとつの数字が残っていたなら、その向こうに実在するひとりの人も、あなたの記憶に残っているはず。'
  ]},
  ko:{title:'왜',continue:'입장',stories:[
-  '세상은 앞으로 나아가지만, 삶의 기본 조건은 아직 모두에게 닿지 않았습니다.',
-  '이 작품은 멀리 있는 데이터를 몸으로 느낄 수 있는 현실로 다가오게 합니다.',
-  '여기서 데이터는 열, 무게, 저항과 거리가 됩니다.',
-  '하나의 몸으로 공기, 물, 돌봄, 주거와 연결의 현실에 들어갑니다.',
-  '떠날 때 숫자 하나를 기억하고, 그 숫자 속 사람들에게도 마음이 닿기를 바랍니다.'
+  '세상은 끊임없이 앞으로 나아가지만, 여전히 많은 사람을 가장 기본적인 삶의 조건 밖에 남겨 둡니다.',
+  '우리는 데이터로 이 세상을 이해하는 데 익숙하지만, 그 숫자들이 본래 온기를 지니고 있었다는 사실은 너무도 쉽게 잊습니다.',
+  '이 작품에서 데이터는 당신의 감각 위로 직접 내려앉습니다. 열이 되고, 무게가 되고, 저항이 되고, 당신과 다른 사람 사이의 거리가 되기도 합니다.',
+  '화면 안으로 들어와 자신의 몸으로 이 격차를 느껴 보세요.',
+  '떠날 때 마음속에 숫자 하나가 남아 있다면, 그 뒤에 실제로 존재하는 한 사람도 함께 기억하게 될 것입니다.'
  ]},
  ar:{title:'لماذا',continue:'ادخل',stories:[
-  'يتقدم العالم، لكن أساسيات الحياة لم تصل بعد إلى الجميع.',
-  'يقرب هذا العمل البيانات البعيدة إلى واقع يمكن لجسدك أن يشعر به.',
-  'هنا تصبح البيانات حرارة ووزناً ومقاومة ومسافة.',
-  'بجسد واحد، تدخل واقع الهواء والماء والرعاية والسكن والاتصال.',
-  'نأمل أن تغادر وأنت تتذكر رقماً واحداً وتهتم بالناس الذين يقفون وراءه.'
+  'يمضي العالم إلى الأمام باستمرار، لكنه لا يزال يترك كثيرين خارج أبسط مقومات الحياة.',
+  'اعتدنا أن نفهم هذا العالم من خلال البيانات، لكن من السهل جداً أن ننسى أن هذه الأرقام كانت، في الأصل، تحمل دفئاً إنسانياً.',
+  'في هذا العمل، تهبط البيانات مباشرة على حواسك: تصبح حرارة، وتصبح وزناً، وتصبح مقاومة، وتصبح أيضاً المسافة بينك وبين الآخرين.',
+  'ادخل إلى المشهد، واشعر بهذه الفوارق بجسدك.',
+  'إن بقي رقم واحد في قلبك عندما تغادر، فسيبقى في ذاكرتك أيضاً ذلك الإنسان الحقيقي الذي يقف وراءه.'
  ]}
 };
 
