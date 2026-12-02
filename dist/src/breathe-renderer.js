@@ -1,5 +1,5 @@
-import {BreatheFlow} from './breathe-flow.js?v=5.14.0';
-import {locales} from './i18n.js?v=5.14.0';
+import {BreatheFlow} from './breathe-flow.js?v=5.14.1';
+import {locales} from './i18n.js?v=5.14.1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};

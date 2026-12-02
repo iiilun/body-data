@@ -1,5 +1,5 @@
-import {clamp,lerp} from './math.js?v=5.14.0';
-import {shadeAt} from './scene-models.js?v=5.14.0';
+import {clamp,lerp} from './math.js?v=5.14.1';
+import {shadeAt} from './scene-models.js?v=5.14.1';
 
 const palette=[[8,10,42],[35,28,132],[109,17,167],[199,23,106],[245,66,33],[255,157,31],[255,231,114],[255,253,226]];
 // RGB luminance drives an artistic false-colour palette, never measured temperature.
@@ -21,7 +21,7 @@ export class HeatHaze{
  constructor(){this.key='';}
  draw(ctx,{width,height,viewportHeight=height,time,depth,occluders,paint}){
   const scale=Math.min(1,1440/width),w=Math.ceil(width*scale),h=Math.ceil(height*scale),key=[w,h].join(':');
-  if(this.key!==key){this.key=key;this.clean=layer(w,h);this.warp=layer(w,h);this.hot=layer(w,h);this.cold=layer(w,h);this.mask=layer(Math.ceil(w/20),Math.ceil(h/14));this.shadow=layer(this.mask.canvas.width,this.mask.canvas.height);}
+  if(this.key!==key){this.key=key;this.clean=layer(w,h);this.warp=layer(w,h);this.hot=layer(w,h);this.cold=layer(w,h);this.mask=layer(Math.ceil(w/12),Math.ceil(h/10));this.shadow=layer(this.mask.canvas.width,this.mask.canvas.height);}
   const options={width,height:viewportHeight,depth,occluders},clean=this.clean.ctx,warp=this.warp.ctx,mask=this.mask.ctx;
   clean.setTransform(scale,0,0,scale,0,0);clean.clearRect(0,0,width,height);paint(clean);
   warp.clearRect(0,0,w,h);warp.imageSmoothingEnabled=true;

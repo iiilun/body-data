@@ -1,6 +1,6 @@
-import {ChapterPile} from './chapter-pile.js?v=5.14.0';
-import {locales,dictionary} from './i18n.js?v=5.14.0';
-import {readingPages,readingTiming} from './reading.js?v=5.14.0';
+import {ChapterPile} from './chapter-pile.js?v=5.14.1';
+import {locales,dictionary} from './i18n.js?v=5.14.1';
+import {readingPages,readingTiming} from './reading.js?v=5.14.1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
@@ -37,6 +37,7 @@ export class ChapterSequence{
  }
  startOutro({facts=[],language='en',scene=''}={}){this.mode='outro';this.scene=scene;this.language=language;this.elapsed=0;this.facts=facts.slice(0,2);this.duration=this.facts.length*outroDuration;return this.snapshot();}
  update(dt){const step=Number.isFinite(dt)?clamp(dt,0,.1):0;if(this.mode!=='idle')this.elapsed=Math.min(this.duration,this.elapsed+step);return this.snapshot();}
+ skipStory(){if(this.mode==='intro'&&this.snapshot().phase==='story')this.elapsed=this.storyDuration;return this.snapshot();}
  snapshot(){
   const done=this.mode!=='idle'&&this.elapsed>=this.duration,base={mode:this.mode,scene:this.scene,language:this.language,elapsed:this.elapsed,duration:this.duration,progress:this.duration?clamp(this.elapsed/this.duration,0,1):0,done,index:0,count:this.facts.length,phase:'idle',localElapsed:0,phaseProgress:0,fact:this.facts[0]||null,reducedMotion:this.reducedMotion};
   if(this.mode==='intro'){

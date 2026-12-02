@@ -1,4 +1,4 @@
-import {clamp,lerp,hash} from './math.js?v=5.14.0';
+import {clamp,lerp,hash,smoothstep} from './math.js?v=5.14.1';
 
 export function materialKey(cell,pose){
  if(!pose?.[11]||!pose?.[12])return cell.id;
@@ -14,25 +14,36 @@ export function materialKey(cell,pose){
  if(nearest)return nearest.key;
  return 'body:'+Math.round((cell.x-(a.x+b.x)/2)/span*12)+':'+Math.round((cell.y-(a.y+b.y)/2)/span*12);
 }
-export function shadeAt(cell,hands,width,height){
+// Distance from the upward light ray to a rounded limb, including its end caps.
+// Unlike a y-threshold, this preserves the curved contour above a tilted arm.
+export function rayLimbDistance(point,a,b){
+ const dx=b.x-a.x,dy=b.y-a.y,length=dx*dx+dy*dy,tx=dx?(point.x-a.x)/dx:-1;
+ if(tx>=0&&tx<=1&&a.y+dy*tx<=point.y)return 0;
+ const t=clamp(((point.x-a.x)*dx+(point.y-a.y)*dy)/(length||1)),x=a.x+dx*t,y=a.y+dy*t;
+ return Math.sqrt(Math.min((a.x-point.x)**2+Math.max(0,a.y-point.y)**2,(b.x-point.x)**2+Math.max(0,b.y-point.y)**2,(x-point.x)**2+Math.max(0,y-point.y)**2));
+}
+export function shadeAt(cell,blockers,width,height){
  let shade=0;
- for(const hand of hands){
-  if(hand.a&&hand.b){
-   const dx=hand.b.x-hand.a.x,t=clamp((cell.x-hand.a.x)/(dx||1)),x=hand.a.x+dx*t,y=hand.a.y+(hand.b.y-hand.a.y)*t;
-   if(cell.y<y-8)continue;
-   const radius=width*.055+Math.max(0,cell.y-y)*.12;
-   shade=Math.max(shade,clamp((radius-Math.abs(cell.x-x))/(width*.035)));
-  }else{if(hand.y>height*.5||hand.y>cell.y+20)continue;const radius=width*.19+Math.max(0,cell.y-hand.y)*.19;shade=Math.max(shade,clamp((radius-Math.abs(cell.x-hand.x))/(width*.055)));}
- }
- return shade;
+ for(const blocker of blockers){
+  const a=blocker.a||blocker,b=blocker.b||a;if(!blocker.a&&a.y>height*.5)continue;
+  const radius=blocker.radius??width*.19,depth=Math.max(0,cell.y-Math.min(a.y,b.y)),softness=width*.008+depth*.012;
+  const distance=rayLimbDistance(cell,a,b);shade=Math.max(shade,smoothstep(-softness,softness,radius-distance));
+ if(shade>=1)return 1;}return shade;
 }
 export function shelterOccluders(pose,hands,height){
- const blockers=hands.filter(h=>h.y<height*.5).map(h=>({...h}));
- for(const chain of [[11,13,15],[12,14,16]]){
-  if(chain.some(i=>!pose[i]||(pose[i].visibility??1)<.35)||pose[chain[2]].y>pose[chain[0]].y-height*.045)continue;
-  for(let j=0;j<2;j++)blockers.push({id:'shade-'+chain[j],a:pose[chain[j]],b:pose[chain[j+1]]});
+ const blockers=[];
+ for(const hand of hands.filter(h=>h.y<height*.5)){
+  const points=hand.landmarks,span=hand.span;
+  if(points?.length===21){
+   const radius=Math.max(height*.009,(span||height*.08)*.13);
+   blockers.push({a:points[5],b:points[17],radius:radius*2.2});
+   for(const chain of [[0,2,4],[5,6,8],[9,10,12],[13,14,16],[17,18,20]])for(let j=0;j<chain.length-1;j++)blockers.push({a:points[chain[j]],b:points[chain[j+1]],radius:radius*.58});
+  }else blockers.push({...hand,radius:span?Math.max(height*.022,span*.55):undefined});
  }
- return blockers;
+ for(const chain of [[11,13,15],[12,14,16]]){
+  if(chain.some(i=>!pose[i]||(pose[i].visibility??1)<.35))continue;
+  for(let j=0;j<2;j++)blockers.push({id:'shade-'+chain[j],a:pose[chain[j]],b:pose[chain[j+1]],radius:height*(j?.019:.025)});
+ }return blockers;
 }
 export const WATER_CAPACITY=30;
 export class WaterCatch{
