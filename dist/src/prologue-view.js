@@ -7,9 +7,10 @@ function svg(doc,tag,attributes){const element=doc.createElementNS(NS,tag);for(c
 function setText(element,value){if(element.textContent!==value)element.textContent=value;}
 export function prologueGridCells({from=1,to=from,mix=1,width,height,count=64}){
  const p=Math.max(0,Math.min(1,mix)),cells=[];
+ const slot=(index,columns)=>{let x=0,y=0;for(let level=0;level<Math.log2(columns);level++){const quadrant=(index>>(level*2))&3;x=x*2+(quadrant&1);y=y*2+(quadrant>>1);}return {x,y};};
  for(let i=0;i<Math.min(count,to*to);i++){
-  const existing=i<from*from,oldX=(i%from+.5)*width/from,oldY=(Math.floor(i/from)+.5)*height/from;
-  const x=(i%to+.5)*width/to,y=(Math.floor(i/to)+.5)*height/to;
+  const existing=i<from*from,old=slot(i,from),next=slot(i,to),oldX=(old.x+.5)*width/from,oldY=(old.y+.5)*height/from;
+  const x=(next.x+.5)*width/to,y=(next.y+.5)*height/to;
   const originX=existing?oldX:width*.5,originY=existing?oldY:height*.5;
   cells.push({index:i,existing,x:existing?originX+(x-originX)*p:x,y:existing?originY+(y-originY)*p:y,width:existing?width/from+(width/to-width/from)*p:width/to,height:existing?height/from+(height/to-height/from)*p:height/to,alpha:existing?1:Math.max(0,Math.min(1,(p-.72)/.28)),scale:1});
  }
