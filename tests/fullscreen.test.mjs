@@ -4,9 +4,9 @@ import {Renderer} from '../dist/src/renderer.js';
 import {framePose} from '../dist/src/controls.js';
 
 const c={width:1280,height:720,footerHeight:200,g:{block:40},cards:[],hands:[],pose:framePose('space'),elapsed:0,progress:.2,dt:0};
-test('elastic housing typography lays out to the bottom of the viewport',()=>{
- let bounds;const field={items:[],build(...args){bounds=args;},update(){}},renderer={ctx:{measureText:()=>({width:12}),fillText(){}},field,placed:[],type(){},body(){}};
- Renderer.prototype.space.call(renderer,c);assert.equal(bounds[0],1280);assert.equal(bounds[1],720);
+test('negative-space housing typography receives the full viewport without reserving a footer',()=>{
+ let bounds;const renderer={ctx:{},cameraAlignment:{previewMask:{id:'preview'}},spaceSurface:{draw(_ctx,context){bounds=context;}}};
+ Renderer.prototype.space.call(renderer,c);assert.equal(bounds.width,1280);assert.equal(bounds.height,720);assert.equal(bounds.previewMask.id,'preview');
 });
 test('glass interaction uses the whole display and no longer reserves a counter strip',()=>{
  let bounds,paintHeight;const renderer={ctx:{},glassHands:()=>[],glass:{update(_dt,_hands,options){bounds=options;}},glassView:{draw(_ctx,context){paintHeight=context.height;}}};

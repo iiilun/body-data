@@ -88,14 +88,14 @@ export class BreatheFlow{
    const restoreX=(particle.homeX-particle.x)*.18,restoreY=(particle.homeY-particle.y)*.18;
    particle.vx=mix(particle.vx,clamp(u+materialDrift+restoreX+pushX,-1200,1200),follow);particle.vy=mix(particle.vy,clamp(v+Math.sin(this.time*.3+particle.seed*8)*2.0+restoreY+pushY,-1200,1200),follow);
    particle.x+=particle.vx*dt;particle.y+=particle.vy*dt;
-   if(particle.x>this.width+marginX){particle.x-=this.width+marginX*2;particle.homeX-=this.width+marginX*2;particle.wrapped=true;}else if(particle.x<-marginX){particle.x+=this.width+marginX*2;particle.homeX+=this.width+marginX*2;particle.wrapped=true;}
+   if(particle.x>this.width+marginX){particle.x-=this.width+marginX*2;particle.homeX-=this.width+marginX*2;particle.wrapped=true;particle.entrySide='left';}else if(particle.x<-marginX){particle.x+=this.width+marginX*2;particle.homeX+=this.width+marginX*2;particle.wrapped=true;particle.entrySide='right';}
    if(particle.y>this.height+marginY){particle.y-=this.height+marginY*2;particle.homeY-=this.height+marginY*2;particle.wrapped=true;}else if(particle.y<-marginY){particle.y+=this.height+marginY*2;particle.homeY+=this.height+marginY*2;particle.wrapped=true;}
    particle.angle=mix(particle.angle,clamp(Math.atan2(particle.vy,Math.max(18,Math.abs(particle.vx)))*.4,-.24,.24),follow*.6);
   }
  }
  update(dt,hands=[]){
   dt=finite(dt)?clamp(dt,0,.08):0;if(!this.width)return this.summary();if(!dt){this.motion=0;for(const track of this.tracks.values())track.observed=false;return this.summary();}this.time+=dt;
-  for(const particle of this.particles)particle.wrapped=false;
+  for(const particle of this.particles){particle.wrapped=false;particle.entrySide=null;}
   for(const wake of this.wakes)wake.age+=dt;this.wakes=this.wakes.filter(wake=>wake.age<1.8).slice(-32);
   const active=this.hands(dt,hands),steps=Math.ceil(dt/(1/60)),step=dt/steps;
   for(let i=0;i<steps;i++)this.step(step,active);

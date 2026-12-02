@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spacePressure,squeezeVoid,spaceLens} from '../dist/src/space-surface.js';
+import {Renderer} from '../dist/src/renderer.js';
+
+test('the housing void closes monotonically and disappears before the chapter ends',()=>{
+ let previous=1;for(let i=0;i<=100;i++){const p=spacePressure(i/100);assert.ok(p.widthScale<=previous&&p.widthScale>=0);assert.equal(p.widthScale,p.heightScale);previous=p.widthScale;}
+ assert.equal(spacePressure(0).widthScale,1);assert.equal(spacePressure(.96).done,true);assert.equal(spacePressure(1).widthScale,0);
+});
+test('compression keeps the bottom anchored and presses the head downward while narrowing around the body centre',()=>{
+ const centre=540,bottom=720,foot={x:centre,y:bottom},head={x:centre,y:100},side={x:300,y:300};
+ for(const t of [0,.2,.5,.8,1]){assert.deepEqual(squeezeVoid(foot,centre,bottom,t),foot);const h=squeezeVoid(head,centre,bottom,t),s=squeezeVoid(side,centre,bottom,t);assert.ok(h.y>=head.y&&h.y<=bottom);assert.ok(s.x>=side.x&&s.x<=centre);}
+ assert.deepEqual(squeezeVoid(head,centre,bottom,1),foot);
+});
+test('small initial type grows continuously with pressure, strongest beside the current silhouette',()=>{
+ const scale=(d,p)=>spaceLens({x:640+d,y:360},{x:640,y:360},p,1280).scale;assert.equal(scale(0,0),1);assert.ok(scale(0,.7)>scale(100,.7));assert.ok(scale(100,.7)>scale(600,.7));
+ assert.ok(scale(0,.6)>scale(0,.3));assert.ok(Math.abs(scale(80,.5)-scale(80,.5001))<.002);
+});
+test('SPACE activity bypasses camera colour sampling and mosaic painting completely',()=>{
+ let calls=0;const renderer={width:1280,height:720,ctx:{fillRect(){}},geometry:()=>({}),space(){calls++;},sampleBody(){throw Error('RGB sampling is forbidden in SPACE');},body(){throw Error('Mosaic painting is forbidden in SPACE');}};
+ Renderer.prototype.render.call(renderer,{scene:'space',state:'active',demo:true,lang:'en'});assert.equal(calls,1);
+});
+
+test('the growing type lens remains ordered and allocates spacing with type size',()=>{
+ for(const progress of [.25,.5,.8,1]){let x=-Infinity;for(let i=-1000;i<=2000;i+=8){const p=spaceLens({x:i,y:360},{x:640,y:360},progress,1280);assert.ok(p.x>x);assert.ok(p.scale>=.6);x=p.x;}}
+ const a=spaceLens({x:640,y:360},{x:640,y:360},1,1280),b=spaceLens({x:648,y:360},{x:640,y:360},1,1280);assert.ok(b.x-a.x>8*3.5);assert.equal(a.scale,3.8);
+});

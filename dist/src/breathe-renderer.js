@@ -1,5 +1,5 @@
-import {BreatheFlow} from './breathe-flow.js?v=5.13.2';
-import {locales} from './i18n.js?v=5.13.2';
+import {BreatheFlow} from './breathe-flow.js?v=5.14.0';
+import {locales} from './i18n.js?v=5.14.0';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
@@ -7,6 +7,9 @@ const font='"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto
 const family=lang=>lang==='ar'?'"Noto Sans Arabic",Arial,sans-serif':font;
 const number=(value,lang)=>new Intl.NumberFormat(locales[lang]||locales.en,{maximumFractionDigits:2}).format(value);
 const valueOf=card=>String(card?.value??'');
+export const airNumber=card=>valueOf(card).match(/\p{N}[\p{N}.,٫٬ \u00a0\u202f]*/u)?.[0]?.replace(/\s/gu,'')||'0';
+export function admitAirNumbers(particles,card,width){if(!card)return;for(const p of particles){if(p.wrapped&&p.entrySide==='left')p.admitted=false;if(!p.admitted&&p.x>=-40&&p.x<width*.12){p.factId=card.id;p.admitted=true;}}}
+
 export const concentrationCards=cards=>cards.filter(card=>Number.isFinite(card.concentrationUgM3)&&card.concentrationUgM3>0);
 export const impactCards=cards=>cards.filter(card=>card.dataRole==='global-impact'&&!card.archived&&card.id&&card.label);
 
@@ -22,14 +25,9 @@ export class BreatheSurface{
  reset(){this.flow.reset();this.key='';this.density=.65;this.started=false;this.layouts.clear();}
  prepare(ctx,c){
   const cards=c.cards||[],key=[c.width,c.height,c.lang,...cards.map(card=>[card.id,card.value,card.label,card.scope,card.yearText].join('|'))].join(':');
-  if(key===this.key)return;this.key=key;this.layouts.clear();this.flow.resize(c.width,c.height,Math.round(clamp(c.width*c.height/1080,680,1250)));
-  const base=clamp(c.height*.015,10,13),ratio=Math.min(2,ctx.getTransform?.().a||1),atoms=[];
-  for(const card of impactCards(cards)){
-   // One ribbon is one complete observation. A mortality count never becomes
-   // an unlabeled concentration, a simulated pollutant count or a removal score.
-   const text=[valueOf(card),card.fieldLabel||card.label,card.scope,card.yearText||card.year].filter(Boolean).join(' · ');
-   atoms.push({text,cardId:card.id});
-  }
+  if(key===this.key)return;this.key=key;this.layouts.clear();this.flow.resize(c.width,c.height,Math.round(clamp(c.width*c.height/240,2600,5200)));
+  const base=clamp(c.height*.011,7,10),ratio=Math.min(2,ctx.getTransform?.().a||1),atoms=[];
+  for(const card of impactCards(cards))atoms.push({text:airNumber(card),cardId:card.id});
   if(!atoms.length)atoms.push({text:'',cardId:'none'});
   const canvas=document.createElement('canvas');canvas.width=2048*ratio;canvas.height=Math.max(64,atoms.length*Math.ceil(base*2.2))*ratio;
   const paint=canvas.getContext('2d');paint.scale(ratio,ratio);paint.font=`400 ${base}px ${family(c.lang)}`;paint.textBaseline='middle';paint.fillStyle='#edf0f0';
@@ -40,17 +38,10 @@ export class BreatheSurface{
    sprites.push({...atom,x:x*ratio,y:y*ratio,width:width*ratio,height:stride*ratio,drawWidth:width,drawHeight:stride});x+=width+3;
   }
   this.atlas={canvas,sprites,ratio};
-  const margin=c.width*.24,row=base*2.9,lines=Math.max(1,Math.floor(c.height/row));let serial=0;
-  // Seed typographic material using actual measured run widths. It starts as
-  // intentional readable ribbons and can subsequently separate in the wind.
-  for(let line=0;line<lines&&serial<this.flow.particles.length;line++){
-   let x=-margin+(line%3)*29;const y=(line+.5)*c.height/lines;
-   while(x<c.width+margin&&serial<this.flow.particles.length){
-    const p=this.flow.particles[serial],spriteIndex=serial%sprites.length,sprite=sprites[spriteIndex];p.spriteIndex=spriteIndex;p.dot=false;p.x=x;p.y=y+Math.sin(x/c.width*4.2+line*.21)*5;p.homeX=p.x;p.homeY=p.y;x+=sprite.drawWidth+27+line%3*5;serial++;
-   }
-  }
-  for(let i=serial;i<this.flow.particles.length;i++)this.flow.particles[i].dot=true;
   this.references=impactCards(cards).sort((a,b)=>(a.activityPriority??2)-(b.activityPriority??2));
+  this.spriteById=new Map(sprites.map(sprite=>[sprite.cardId,sprite]));
+  const first=this.reference(c.elapsed||0).current;
+  for(const p of this.flow.particles){if(!this.spriteById.has(p.factId)){p.factId=first?.id;p.admitted=p.x>=-40;}p.dot=false;}
   this.baseFont=base;
  }
  reference(time){
@@ -82,15 +73,16 @@ export class BreatheSurface{
   this.prepare(ctx,c);const dt=Number.isFinite(c.dt)?Math.max(0,c.dt):0;this.flow.update(dt,hands);
   const reference=this.reference(c.elapsed||0),target=this.densityFor();
   this.density+=(target-this.density)*(1-Math.exp(-dt/.65));if(!this.started){this.density=target;this.started=true;}
+  admitAirNumbers(this.flow.particles,reference.current,c.width);
   const {canvas,sprites}=this.atlas,w=c.width,h=c.height;
   ctx.save();ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);ctx.imageSmoothingEnabled=true;
   for(const p of this.flow.particles){
-   const sprite=sprites[p.spriteIndex??p.id%sprites.length],scale=1,dw=sprite.drawWidth*scale,dh=sprite.drawHeight*scale;
+   const sprite=this.spriteById.get(p.factId)||sprites[0],scale=1,dw=sprite.drawWidth*scale,dh=sprite.drawHeight*scale;
    if(p.x+dw<0||p.x>w||p.y+dh<0||p.y>h)continue;
    const q=((p.x-w*.5)/(w*.40))**2+((p.y-h*.49)/(h*.34))**2,quiet=ease((q-.22)/.70),visible=.18+.82*ease((this.density-p.seed+.12)/.24),alpha=(.10+p.depth*.38)*quiet*visible;
    ctx.globalAlpha=alpha;
    if(p.dot){ctx.globalAlpha*=.42;ctx.fillStyle='#d2dcda';ctx.fillRect(p.x,p.y,.55+p.depth*.35,.55+p.depth*.35);continue;}
-   if(Math.abs(p.angle)<.035)ctx.drawImage(canvas,sprite.x,sprite.y,sprite.width,sprite.height,p.x,p.y,dw,dh);
+   if(Math.abs(p.angle)<.0001)ctx.drawImage(canvas,sprite.x,sprite.y,sprite.width,sprite.height,p.x,p.y,dw,dh);
    else{ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.drawImage(canvas,sprite.x,sprite.y,sprite.width,sprite.height,0,0,dw,dh);ctx.restore();}
   }
   // Only one statistic is ever drawn. The old figure fades out before the

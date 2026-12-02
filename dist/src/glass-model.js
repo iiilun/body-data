@@ -1,4 +1,4 @@
-import {clamp,lerp,hash,smoothstep} from './math.js?v=5.13.2';
+import {clamp,lerp,hash,smoothstep} from './math.js?v=5.14.0';
 export const FOG_RETURN_DELAY=5;
 export const FOG_RETURN_RATE=.14;
 
@@ -19,7 +19,7 @@ export function mergeDrops(a,b){const va=a.r**3,vb=b.r**3,total=va+vb;return {..
 // A persistent moisture field; interpolated hand sweeps leave continuous, feathered tracks.
 export class Condensation{
  constructor(){this.reset();}
- reset(){this.width=0;this.height=0;this.cols=128;this.rows=0;this.fog=null;this.touched=null;this.previous=new Map();this.drops=[];this.time=0;this.serial=0;this.spawn=0;this.clear=0;this.best=0;this.distance=0;}
+ reset(){this.width=0;this.height=0;this.cols=128;this.rows=0;this.fog=null;this.touched=null;this.previous=new Map();this.drops=[];this.vapour=[];this.time=0;this.serial=0;this.spawn=0;this.clear=0;this.best=0;this.distance=0;}
  resize(width,height){
   if(this.width===width&&this.height===height)return;
   const old=this.fog,oldTouched=this.touched,oldRows=this.rows,oldWidth=this.width||width,oldHeight=this.height||height;
@@ -27,6 +27,7 @@ export class Condensation{
   for(let y=0;y<this.rows;y++)for(let x=0;x<this.cols;x++){const i=y*this.cols+x,j=Math.min(oldRows-1,Math.floor(y*oldRows/this.rows))*this.cols+x;this.fog[i]=old?old[j]:1;this.touched[i]=oldTouched?oldTouched[j]:-100;}
   if(!old){const count=Math.round(clamp(width*height/1550,220,850));for(let i=0;i<count;i++)this.addDrop(true);}
   else for(const d of this.drops){d.x*=width/oldWidth;d.y*=height/oldHeight;d.oldY=d.y;}
+  for(const p of this.vapour){p.x*=width/oldWidth;p.y*=height/oldHeight;p.radius*=Math.sqrt(width/oldWidth*height/oldHeight);}
   this.previous.clear();
  }
  addDrop(initial=false){const id=this.serial++,seed=id+71,r=.55+Math.pow(hash(seed*7),2.7)*4.4;this.drops.push({id,x:hash(seed*3)*this.width,y:initial?hash(seed*5)*this.height:-r*2,r,vx:0,vy:r>3.4?5+hash(seed+1)*13:0,oldY:0});}
@@ -40,20 +41,23 @@ export class Condensation{
  update(dt,hands,{width,height}){
   this.resize(width,height);dt=clamp(dt,0,.055);this.time+=dt;
   for(let i=0;i<this.fog.length;i++)if(this.time-this.touched[i]>FOG_RETURN_DELAY)this.fog[i]+= (1-this.fog[i])*(1-Math.exp(-dt*FOG_RETURN_RATE));
+  for(const puff of this.vapour){puff.age+=dt;puff.x+=puff.vx*dt;puff.y+=puff.vy*dt;puff.vx*=Math.exp(-dt*1.6);puff.vy-=dt*5;puff.radius+=dt*14;}this.vapour=this.vapour.filter(p=>p.age<p.life);
   const strokes=[],seen=new Set();
   for(const hand of hands){
    seen.add(hand.id);const previous=this.previous.get(hand.id),contact=hand.contact??1,active=!hand.fist&&(hand.open??1)>.55&&contact>.27;
-   const radius=clamp(hand.radius||width*.038,22,width*.07),old=active&&previous?.active&&Math.hypot(hand.x-previous.x,hand.y-previous.y)<width*.4?previous:hand;
+   let vapourTravel=0;const radius=clamp(hand.radius||width*.038,22,width*.07),old=active&&previous?.active&&Math.hypot(hand.x-previous.x,hand.y-previous.y)<width*.4?previous:hand;
    if(active&&dt>0){
     const distance=Math.hypot(hand.x-old.x,hand.y-old.y),steps=Math.max(1,Math.ceil(distance/(radius*.26))),strength=clamp(contact*.97);
     this.distance+=distance;
+    vapourTravel=distance/Math.max(.001,dt)>24?(old.vapourTravel||0)+distance:0;const spacing=Math.max(7,radius*.18);if(vapourTravel>=spacing){const count=Math.min(5,Math.floor(vapourTravel/spacing));vapourTravel%=spacing;for(let n=0;n<count;n++){const t=(n+.5)/count,seed=this.serial++;this.vapour.push({x:lerp(old.x,hand.x,t)+(hash(seed)-.5)*radius,y:lerp(old.y,hand.y,t)+(hash(seed+1)-.5)*radius*.6,vx:clamp((hand.x-old.x)/Math.max(.001,dt)*.10,-65,65)+(hash(seed+2)-.5)*24,vy:-12-hash(seed+3)*20,radius:radius*(.32+hash(seed+4)*.3),age:0,life:1.15+hash(seed+5)*.65});}this.vapour=this.vapour.slice(-100);}
+
     for(let n=0;n<=steps;n++){
      const t=n/steps,x=lerp(old.x,hand.x,t),y=lerp(old.y,hand.y,t);this.stamp(x,y,radius,radius*.92,strength);
      for(const index of [4,8,12,16,20]){const tip=hand.landmarks?.[index];if(tip)this.stamp(tip.x+ x-hand.x,tip.y+y-hand.y,radius*.23,radius*.29,strength*.8);}
     }
     strokes.push({a:old,b:hand,radius,dx:hand.x-old.x,dy:hand.y-old.y});
    }
-   this.previous.set(hand.id,{x:hand.x,y:hand.y,active});
+   this.previous.set(hand.id,{x:hand.x,y:hand.y,active,vapourTravel});
   }
   for(const id of this.previous.keys())if(!seen.has(id))this.previous.delete(id);
   for(const drop of this.drops){

@@ -1,0 +1,3 @@
+# SPACE rendering fixture
+
+Copy `space.html` to `dist/qa/space.html` temporarily and start the existing server. Open `/qa/space.html?lang=zh&progress=.5` for 360 actual animation frames. `progress=0`, `.5` and `.96` inspect the open, compressed and completely filled states; add `still=1` for a fixed image. Uses the existing official photo’s segmentation mask, not a webcam or RGB avatar. Both camera-pose translation and the production SpaceSurface run here. Canvas resolution follows device pixel ratio up to two, matching production. Report includes draw submission mean/p95 and observed rAF; it is not webcam performance. Remove temporary `dist/qa` files after testing.

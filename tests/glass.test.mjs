@@ -46,3 +46,16 @@ test('water onboarding requests a glass wiping pose and all seven languages name
 test('Arabic water facts keep complete phrases and numeric sequences in one bidirectional run',()=>{
  const flow=new DataFlow(),card={value:'٢٦٫٣٣٪',label:'دون مياه شرب مدارة بأمان',scope:'العالم',year:'٢٠٢٤'};flow.build(1000,600,24,[card],s=>s.length*10);assert.equal(flow.lanes[0].rtl,true);assert.ok(flow.lanes[0].items.every(g=>g.char.includes(card.value)&&g.char.includes(card.label)&&g.char.includes(card.year)));
 });
+
+test('only a moving wiping palm releases bounded vapour, which rises, expands, fades and clears on reset',()=>{
+ const m=new Condensation();m.update(1/60,[hand(100)],options);assert.equal(m.vapour.length,0);
+ m.update(1/60,[hand(150)],options);assert.ok(m.vapour.length>0);const p=m.vapour[0],start={x:p.x,y:p.y,radius:p.radius,age:p.age};
+ m.update(0,[],options);assert.deepEqual({x:p.x,y:p.y,radius:p.radius,age:p.age},start);
+ m.update(1/60,[],options);assert.ok(p.y<start.y&&p.radius>start.radius&&p.age>0);
+ for(let i=0;i<150;i++)m.update(1/60,[],options);assert.equal(m.vapour.length,0);
+ for(let i=0;i<120;i++)m.update(1/60,[hand(150+i%2*60)],options);assert.ok(m.vapour.length<=100);m.reset();assert.equal(m.vapour.length,0);
+});
+
+test('gentle wiping still releases vapour at a frame-independent travel interval',()=>{
+ for(const fps of [30,60,120]){const m=new Condensation();for(let i=0;i<fps;i++)m.update(1/fps,[hand(150+i*120/fps)],options);assert.ok(m.vapour.length>=9&&m.vapour.length<=13);}
+});

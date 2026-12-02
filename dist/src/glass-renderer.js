@@ -1,5 +1,5 @@
-import {clamp,hash,pointToScreen} from './math.js?v=5.13.2';
-import {figureDepth} from './glass-model.js?v=5.13.2';
+import {clamp,hash,pointToScreen} from './math.js?v=5.14.0';
+import {figureDepth} from './glass-model.js?v=5.14.0';
 
 function surface(width,height){const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;return {canvas,ctx:canvas.getContext('2d')};}
 function roundedPolygon(ctx,points){ctx.beginPath();const first=points[0],last=points.at(-1);ctx.moveTo((last.x+first.x)/2,(last.y+first.y)/2);for(let i=0;i<points.length;i++){const p=points[i],q=points[(i+1)%points.length];ctx.quadraticCurveTo(p.x,p.y,(p.x+q.x)/2,(p.y+q.y)/2);}ctx.closePath();ctx.fill();}
@@ -58,11 +58,13 @@ export class GlassSurface{
  draw(ctx,c,model,hands,paint){
   const height=c.height;this.resize(c.width,height);const scale=this.scale,back=this.back.ctx,frost=this.frost.ctx;
   back.setTransform(scale,0,0,scale,0,0);back.fillStyle='#fafaf8';back.fillRect(0,0,c.width,height);paint(back);this.drawBody(back,c,hands);
-  frost.setTransform(1,0,0,1,0,0);frost.clearRect(0,0,this.frost.canvas.width,this.frost.canvas.height);frost.filter=`blur(${12*scale}px)`;frost.drawImage(this.back.canvas,0,0);frost.filter='none';frost.fillStyle='#fafaf8bb';frost.fillRect(0,0,this.frost.canvas.width,this.frost.canvas.height);
+  frost.setTransform(1,0,0,1,0,0);frost.clearRect(0,0,this.frost.canvas.width,this.frost.canvas.height);frost.filter=`blur(${14*scale}px)`;frost.drawImage(this.back.canvas,0,0);frost.filter='none';frost.fillStyle='#fafaf8cc';frost.fillRect(0,0,this.frost.canvas.width,this.frost.canvas.height);
   const mask=this.fogMask.ctx,p=mask.createImageData(model.cols,model.rows);for(let i=0;i<model.fog.length;i++){p.data[i*4]=p.data[i*4+1]=p.data[i*4+2]=255;p.data[i*4+3]=Math.round(model.fog[i]*255);}mask.putImageData(p,0,0);
   frost.globalCompositeOperation='destination-in';frost.imageSmoothingEnabled=true;frost.drawImage(this.fogMask.canvas,0,0,this.frost.canvas.width,this.frost.canvas.height);frost.globalCompositeOperation='source-over';
   ctx.save();ctx.beginPath();ctx.rect(0,0,c.width,height);ctx.clip();ctx.imageSmoothingEnabled=true;ctx.drawImage(this.back.canvas,0,0,c.width,height);ctx.drawImage(this.frost.canvas,0,0,c.width,height);
   ctx.globalAlpha=.65;ctx.fillStyle=ctx.createPattern(this.grain(),'repeat');ctx.fillRect(0,0,c.width,height);ctx.globalAlpha=1;
+  if(!this.vapourSprite){const s=surface(128,128),g=s.ctx.createRadialGradient(64,64,2,64,64,64);g.addColorStop(0,'#ffffffb0');g.addColorStop(.45,'#f4f6f778');g.addColorStop(.72,'#aebbc51a');g.addColorStop(1,'#ffffff00');s.ctx.fillStyle=g;s.ctx.fillRect(0,0,128,128);this.vapourSprite=s.canvas;}
+  for(const puff of model.vapour||[]){const fade=Math.sin(Math.PI*clamp(puff.age/puff.life,0,1));ctx.globalAlpha=fade*.24;const r=puff.radius;ctx.drawImage(this.vapourSprite,puff.x-r,puff.y-r*.75,r*2,r*1.5);}ctx.globalAlpha=1;
   for(const d of model.drops){
    const stretch=clamp(1+d.vy/120,1,1.7),r=Math.min(12,d.r),sprite=this.dropSprite(r),w=sprite.width;
    if(d.vy>12){ctx.strokeStyle='#fff7';ctx.lineWidth=Math.max(.6,r*.2);ctx.beginPath();ctx.moveTo(d.x,d.y-Math.min(25,d.vy*.4));ctx.lineTo(d.x,d.y);ctx.stroke();}
