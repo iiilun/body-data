@@ -1,14 +1,14 @@
-import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.13.1';
-import {readingTiming} from './reading.js?v=5.13.1';
+import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.13.2';
+import {readingTiming} from './reading.js?v=5.13.2';
 
-export const PROLOGUE_TIMING=Object.freeze({fact:18,factLead:3,splitStep:3,splitDuration:2.6,splitLevels:3,factFade:1.5,minimumStory:4.5,readingTail:2.2,graphemesPerSecond:26,maxDelta:.1});
-const clamp=value=>Math.max(0,Math.min(1,value));
+export const PROLOGUE_TIMING=Object.freeze({fact:18,factLead:3,splitStep:3,splitDuration:.85,splitLevels:3,factFade:1.5,minimumStory:4.5,readingTail:2.2,graphemesPerSecond:26,maxDelta:.1});
+const clamp=value=>value>=1-1e-10?1:value<=1e-10?0:value;
 const smooth=value=>{const t=clamp(value);return t*t*(3-2*t);};
 export function prologueGrid(elapsed,{reducedMotion=false}={}){
  const t=PROLOGUE_TIMING,time=Number.isFinite(elapsed)?Math.max(0,elapsed):0,gridOpacity=1-smooth((time-t.fact+t.factFade)/t.factFade),captionOpacity=1-smooth((time-t.factLead)/.5);
  if(reducedMotion&&time>=t.factLead)return {gridFrom:8,gridTo:8,gridMix:1,gridLevel:3,gridCount:64,gridOpacity,captionOpacity:0};
  if(time<t.factLead)return {gridFrom:1,gridTo:1,gridMix:1,gridLevel:0,gridCount:1,gridOpacity,captionOpacity:reducedMotion?1:captionOpacity};
- const local=time-t.factLead,index=Math.min(t.splitLevels-1,Math.floor(local/t.splitStep)),mix=smooth((local-index*t.splitStep)/t.splitDuration),from=2**index,to=from*2;
+ const local=time-t.factLead,index=Math.min(t.splitLevels-1,Math.floor(local/t.splitStep)),mix=clamp((local-index*t.splitStep)/t.splitDuration),from=2**index,to=from*2;
  return {gridFrom:from,gridTo:to,gridMix:mix,gridLevel:index+(mix>=1?1:0),gridCount:to*to,gridOpacity,captionOpacity};
 }
 

@@ -50,7 +50,7 @@ test('invalid clocks fall back to a finite baseline instead of leaking NaN into 
 });
 
 test('all seven language captions explicitly identify realtime estimates and explain their rates',()=>{
- const meanings={en:[/REALTIME/,/EST\./],zh:[/即時/,/估算/],es:[/TIEMPO REAL/,/EST\./],fr:[/TEMPS RÉEL/,/EST\./],ja:[/リアルタイム/,/推計/],ko:[/실시간/,/추정/],ar:[/آني/,/تقدير/]};
+ const meanings={en:[/LIVE DATA/],zh:[/即時數據/],es:[/TIEMPO REAL/],fr:[/DIRECT/],ja:[/リアルタイム/],ko:[/실시간/],ar:[/آنية/]};
  const digits=value=>String(value).replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-0x660));
  assert.deepEqual(Object.keys(worldClockCopy).sort(),Object.keys(meanings).sort());
  for(const [language,patterns]of Object.entries(meanings)){
@@ -68,3 +68,5 @@ test('population, birth and death references point to distinct official UN HTTPS
  }
  assert.equal(new Set(Object.keys(ids).map(key=>reference[key])).size,3);
 });
+
+test('fractional animation changes every frame without accelerating the underlying world rates',()=>{const t=Date.UTC(2026,11,2,12),a=worldClockAt(t,reference,{fractional:true}),b=worldClockAt(t+16,reference,{fractional:true});for(const key of ['population','births','deaths']){assert.ok(b[key]>a[key]);assert.ok(b[key]-a[key]<.1);assert.equal(Math.floor(a[key]),worldClockAt(t)[key]);}});

@@ -16,12 +16,12 @@ test('child labour leads the introduction with the same sourced global values an
  assert.equal(openingFacts('zh')[0].year,'2024 估計');assert.equal(openingFacts('zh')[1].year,'2026 估計');
 });
 
-test('the prologue cannot start without exactly two explicitly selected and sourced facts',()=>{
+test('the prologue requires explicitly selected sourced facts',()=>{
  const sequence=new PrologueSequence();assert.equal(sequence.snapshot().phase,'idle');assert.throws(()=>sequence.start(),RangeError);assert.throws(()=>sequence.start({facts:[]}),RangeError);assert.equal(sequence.start({facts:[facts[0]]}).phase,'fact');
  assert.throws(()=>sequence.start({facts:[facts[0],{...facts[1],source:''}]}),TypeError);assert.throws(()=>sequence.start({facts:[facts[0],{...facts[1],url:'javascript:alert(1)'}]}),TypeError);
  assert.equal(sequence.start({facts}).fact.label,facts[0].label);
 });
-test('both facts finish their subdivision and black fade before any story begins',()=>{
+test('the single overview finishes its subdivision and black fade before any story begins',()=>{
  const sequence=new PrologueSequence();let frame=sequence.start({facts});assert.equal(frame.phase,'fact');assert.equal(frame.factIndex,0);assert.equal(frame.fact.value,'1.23M');
  frame=advance(sequence,PROLOGUE_TIMING.fact-.01);assert.equal(frame.factIndex,0);frame=sequence.update(.01);assert.equal(frame.phase,'story');assert.equal(frame.storyIndex,0);assert.equal(frame.visibleText,'');
 });

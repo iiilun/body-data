@@ -1,18 +1,21 @@
-import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.13.1';
-import {ChapterSprites} from './chapter-view.js?v=5.13.1';
+import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.13.2';
+import {ChapterSprites} from './chapter-view.js?v=5.13.2';
 
 const NS='http://www.w3.org/2000/svg',sides=['front','back','right','left','top','bottom'];
 function node(doc,tag,className){const element=doc.createElement(tag);if(className)element.className=className;return element;}
 function svg(doc,tag,attributes){const element=doc.createElementNS(NS,tag);for(const [key,value]of Object.entries(attributes))element.setAttribute(key,String(value));return element;}
 function setText(element,value){if(element.textContent!==value)element.textContent=value;}
 export function prologueGridCells({from=1,to=from,mix=1,width,height,count=64}){
- const p=Math.max(0,Math.min(1,mix)),cells=[];
- const slot=(index,columns)=>{let x=0,y=0;for(let level=0;level<Math.log2(columns);level++){const quadrant=(index>>(level*2))&3;x=x*2+(quadrant&1);y=y*2+(quadrant>>1);}return {x,y};};
+ const p=Math.max(0,Math.min(1,mix)),cells=[],parents=from*from;
+ const slot=(index,columns)=>{let x=0,y=0;for(let level=0;level<Math.log2(columns);level++){const q=(index>>(level*2))&3;x=x*2+(q&1);y=y*2+(q>>1);}return {x,y};};
+ if(from===to||p<=.10){
+  const squeeze=from===to?1:1-.08*Math.sin(p/.1*Math.PI/2);
+  for(let i=0;i<Math.min(count,parents);i++){const old=slot(i,from);cells.push({index:i,columns:from,x:(old.x+.5)*width/from,y:(old.y+.5)*height/from,width:width/from*squeeze,height:height/from*squeeze,alpha:1,scale:squeeze});}return cells;
+ }
+ const u=(p-.10)/.90,c=1.25,q=1+(c+1)*(u-1)**3+c*(u-1)**2,scale=.62+.38*(1-(1-u)**3),alpha=Math.max(0,Math.min(1,(q-.45)/.30));
  for(let i=0;i<Math.min(count,to*to);i++){
-  const existing=i<from*from,old=slot(i,from),next=slot(i,to),oldX=(old.x+.5)*width/from,oldY=(old.y+.5)*height/from;
-  const x=(next.x+.5)*width/to,y=(next.y+.5)*height/to;
-  const originX=existing?oldX:width*.5,originY=existing?oldY:height*.5;
-  cells.push({index:i,existing,x:existing?originX+(x-originX)*p:x,y:existing?originY+(y-originY)*p:y,width:existing?width/from+(width/to-width/from)*p:width/to,height:existing?height/from+(height/to-height/from)*p:height/to,alpha:existing?1:Math.max(0,Math.min(1,(p-.72)/.28)),scale:1});
+  const parent=slot(i%parents,from),next=slot(i,to),ox=(parent.x+.5)*width/from,oy=(parent.y+.5)*height/from,tx=(next.x+.5)*width/to,ty=(next.y+.5)*height/to;
+  cells.push({index:i,columns:to,x:ox+(tx-ox)*q,y:oy+(ty-oy)*q,width:width/to*scale,height:height/to*scale,alpha,scale});
  }
  return cells;
 }
@@ -75,7 +78,7 @@ export class PrologueView{
   this.label.hidden=this.citation.hidden=true;
   const wrap=(text,size,maxWidth)=>{ctx.font=`400 ${size}px "Helvetica Neue",Helvetica,Arial,"Noto Sans Arabic",sans-serif`;const units=/^(zh|ja|ko)$/.test(this.language)?Array.from(text):text.split(/\s+/),join=/^(zh|ja|ko)$/.test(this.language)?'':' ',lines=[];let line='';for(const unit of units){const next=line?line+join+unit:unit;if(line&&ctx.measureText(next).width>maxWidth){lines.push(line);line=unit;}else line=next;}if(line)lines.push(line);return lines;};
   for(const cell of prologueGridCells({from,to,mix,width,height,count:facts.length})){
-   if(cell.alpha<=0)continue;const fact=facts[cell.index],target=to,cw=width/target,ch=height/target,key=fact.id+':'+cell.index+':'+target;
+   if(cell.alpha<=0)continue;const fact=facts[cell.index],target=cell.columns,cw=width/target,ch=height/target,key=fact.id+':'+cell.index+':'+target;
    let sprites=this.gridCache.get(key);
    if(!sprites){
     let size=Math.min(ch*.40,cw*.30);ctx.font=`300 ${size}px Helvetica,Arial`;size=Math.min(size,size*cw*.88/Math.max(1,ctx.measureText(fact.value).width));
@@ -86,7 +89,7 @@ export class PrologueView{
    }
    const scale=cell.width/cw;ctx.save();ctx.globalAlpha=cell.alpha;ctx.translate(cell.x,cell.y);ctx.scale(scale,scale);
    const draw=(sprite,y)=>ctx.drawImage(sprite.canvas,sprite.x,sprite.y+y,sprite.width,sprite.height);
-   draw(sprites.number,-ch*.20);draw(sprites.label,ch*.12);draw(sprites.meta,ch*.43);ctx.restore();
+   draw(sprites.number,target===1?0:-ch*.20);draw(sprites.label,target===1?ch*.25:ch*.12);draw(sprites.meta,ch*.43);ctx.restore();
   }
 
  }

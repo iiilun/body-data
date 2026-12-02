@@ -1,7 +1,7 @@
-import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,ease} from './arrival.js?v=5.13.1';
-import {createLanguageFace} from './language-face.js?v=5.13.1';
-import {FACE_SCENES} from './controls.js?v=5.13.1';
-import {DataFlow} from './spatial-type.js?v=5.13.1';
+import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,ease} from './arrival.js?v=5.13.2';
+import {createLanguageFace} from './language-face.js?v=5.13.2';
+import {FACE_SCENES} from './controls.js?v=5.13.2';
+import {DataFlow} from './spatial-type.js?v=5.13.2';
 
 const sides=['front','back','right','left','top','bottom'];
 const fontStack='"Helvetica Neue",Helvetica,Arial,sans-serif';
