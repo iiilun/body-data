@@ -11,12 +11,12 @@ export class VisionBoot{
  armStall(){this.clearTimer(this.stallTimer);this.stallTimer=this.setTimer(()=>this.workerFailed(Error('Vision initialization stalled at '+(this.stage||'runtime'))),30000);}
  beginFrame(){if(!this.active||!this.ready||this.inflight)return false;this.inflight=true;this.frameTimer=this.setTimer(()=>this.workerFailed(Error('Vision frame processing timed out')),6000);return true;}
  spawn(reloadAssets){
-  this.clearTimer(this.stallTimer);this.clearFrame();this._worker?.terminate();this._worker=null;this.ready=false;this.frameErrors=0;this.stage='';this.progress=-1;this.onWorker(null);this.onProgress(0,'CPU');
+  this.clearTimer(this.stallTimer);this.clearFrame();this._worker?.terminate();this._worker=null;this.ready=false;this.frameErrors=0;this.stage='';this.progress=-1;this.downloaded=0;this.onWorker(null);this.onProgress(0,'CPU');
   let worker;try{worker=this.createWorker();}catch(error){this.workerFailed(error);return;}
   this._worker=worker;this.onWorker(worker);this.armStall();
   worker.onmessage=({data:message})=>{
    if(!this.active||worker!==this.worker)return;
-   if(message.type==='progress'){if(!this.ready){const stage=message.stage||'';if(stage!==this.stage||message.value>this.progress){this.stage=stage;this.progress=Math.max(this.progress,message.value||0);this.armStall();this.onProgress(this.progress,'CPU',stage,message);}}return;}
+   if(message.type==='progress'){if(!this.ready){const stage=message.stage||'';if(stage!==this.stage||message.value>this.progress||message.downloaded>this.downloaded){this.downloaded=Math.max(this.downloaded,message.downloaded||0);this.stage=stage;this.progress=Math.max(this.progress,message.value||0);this.armStall();this.onProgress(this.progress,'CPU',stage,message);}}return;}
    if(message.type==='ready'){if(!this.ready){this.ready=true;this.clearStartup();this.onReady(message);}return;}
    if(message.type==='error'){this.workerFailed(Error(message.message||'Vision worker failed'));return;}
    if(['result','skipped','frame-error'].includes(message.type))this.clearFrame();

@@ -3,16 +3,16 @@ let poseModel,handModel,segmenter,ready=false,lastHands=[],lastLabels=[],lastHan
 const asset=p=>new URL(p,self.location.href).href;
 async function initialize({delegate='CPU',reloadAssets=false}={}){
  self.postMessage({type:'progress',value:.05,stage:'runtime'});
- const {loadModelAsset}=await import('./src/model-assets.js?v=5.18.0');
+ const {loadModelAsset}=await import('./src/model-assets.js?v=5.18.1');
  const {FilesetResolver,PoseLandmarker,HandLandmarker,GestureRecognizer,ImageSegmenter}=await import('./vendor/vision_bundle.mjs');
  const files=await FilesetResolver.forVisionTasks(asset('./vendor/wasm'));
  // Fetch every large binary explicitly, including WASM; constructor-internal
  // downloads used to leave the progress bar still for minutes on a cold visit.
  const local=/^(localhost|127\.0\.0\.1)$/.test(new URL(self.location.href).hostname);
  const sources={gesture_recognizer:'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',hand_landmarker:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',pose_landmarker_lite:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',selfie_landscape:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter_landscape/float16/latest/selfie_segmenter_landscape.tflite'};
- const received=new Map(),sizes={runtime:11000000,hands:8373440,body:5777746,segmentation:249537};
- const report=(stage,n,total)=>{received.set(stage,Math.min(1,n/(total||sizes[stage]||8000000)));const fraction=[...received.values()].reduce((a,b)=>a+b,0)/4;self.postMessage({type:'progress',stage,value:.05+.72*fraction,downloaded:[...received.entries()].reduce((a,[key,v])=>a+v*(sizes[key]||0),0)});};
- const download=(path,stage,official)=>loadModelAsset(local?asset(path):official||asset(path),{fallbackUrl:asset(path),reload:reloadAssets,onAttempt:attempt=>self.postMessage({type:'progress',value:.05,stage:stage+'-download-'+attempt}),onProgress:(n,total)=>report(stage,n,total)});
+ let downloaded=0;const received=new Map(),sizes={runtime:11000000,hands:8373440,body:5777746,segmentation:249537};
+ const report=(stage,n,total)=>{received.set(stage,Math.min(1,n/(total||sizes[stage]||8000000)));const fraction=[...received.values()].reduce((a,b)=>a+b,0)/4;self.postMessage({type:'progress',stage,value:.05+.72*fraction,downloaded});};
+ const download=(path,stage,official)=>{let previous=0;return loadModelAsset(local?asset(path):official||asset(path),{fallbackUrl:asset(path),reload:reloadAssets,onAttempt:attempt=>{previous=0;self.postMessage({type:'progress',value:.05,stage:stage+'-download-'+attempt});},onProgress:(n,total)=>{downloaded+=Math.max(0,n-previous);previous=n;report(stage,n,total);}});};
  const wasmName=files.wasmBinaryPath.split('/').pop();
  const [runtimeBytes,gestureBytes,poseBytes,segmentBytes]=await Promise.all([
   download('./vendor/wasm/'+wasmName,'runtime','https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm/'+wasmName),

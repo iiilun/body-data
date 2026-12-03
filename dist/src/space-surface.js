@@ -1,4 +1,4 @@
-import {clamp,pointToScreen} from './math.js?v=5.18.0';
+import {clamp,pointToScreen} from './math.js?v=5.18.1';
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export function spacePressure(progress){const p=smooth(((Number.isFinite(progress)?progress:0)-.04)/.92);return {pressure:p,widthScale:1-p,heightScale:1-p,done:p>=1};}
 export function squeezeVoid(point,centre,bottom,progress){const p=spacePressure(progress);return {x:centre+(point.x-centre)*p.widthScale,y:bottom+(point.y-bottom)*p.heightScale};}

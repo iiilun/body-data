@@ -1,6 +1,6 @@
-import {ChapterPile} from './chapter-pile.js?v=5.18.0';
-import {locales,dictionary} from './i18n.js?v=5.18.0';
-import {readingPages,readingTiming} from './reading.js?v=5.18.0';
+import {ChapterPile} from './chapter-pile.js?v=5.18.1';
+import {locales,dictionary} from './i18n.js?v=5.18.1';
+import {readingPages,readingTiming} from './reading.js?v=5.18.1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
