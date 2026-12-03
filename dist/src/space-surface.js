@@ -1,10 +1,10 @@
 import {clamp,pointToScreen} from './math.js?v=5.18.1';
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-export function spacePressure(progress){const p=smooth(((Number.isFinite(progress)?progress:0)-.04)/.92)**.82;return {pressure:p,widthScale:1-p,heightScale:1-p,done:p>=1};}
+export function spacePressure(progress){const p=smooth(((Number.isFinite(progress)?progress:0)-1/3)/(.96-1/3))**.92;return {pressure:p,widthScale:1-p,heightScale:1-p,done:p>=1};}
 export function squeezeVoid(point,centre,bottom,progress){const p=spacePressure(progress);return {x:centre+(point.x-centre)*p.widthScale,y:bottom+(point.y-bottom)*p.heightScale};}
 // Spacing stays ordered, while the visible type grows faster than the field.
 // Growth reaches the silhouette boundary rather than only its empty centre.
-export function spaceLens(point,focus,progress,width,power=5.5*(1-(1-spacePressure(progress).pressure)**1.7)){
+export function spaceLens(point,focus,progress,width,power=5.5*(1-smooth(1-((Number.isFinite(progress)?progress:0)-.04)/.92)**1.4)){
  const dx=point.x-focus.x,dy=point.y-focus.y,radius=width*.18,ex=Math.exp(-Math.abs(dx)/radius),ey=Math.exp(-Math.abs(dy)/radius);
  const warp=d=>d+power*radius*Math.sign(d)*(1-Math.exp(-Math.abs(d)/radius));
  return {x:focus.x+warp(dx),y:focus.y+warp(dy),scale:1+power*Math.min(ex,ey)};
@@ -25,6 +25,13 @@ export function mergeSpaceIntervals(intervals,padding=0){const sorted=intervals.
 export function spaceEdgeOpacity(x,width,segments,feather){
  let distance2=feather*feather;for(const {a,b,dy} of segments){const dx=Math.max(a-(x+width),x-b,0);distance2=Math.min(distance2,dx*dx+dy*dy);if(distance2===0)return 0;}return smooth(Math.sqrt(distance2)/feather);
 }
+// Split only the already-shaped atlas image. Connected scripts keep their
+// original shaping; each grapheme can fade without removing the whole word.
+export function spaceGlyphSlices(text,measure,width,rtl=false,lang='en'){
+ const segments=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter(lang,{granularity:'grapheme'}).segment(text)].map(x=>x.index+x.segment.length):Array.from(text).reduce((a,ch)=>{a.push((a.at(-1)||0)+ch.length);return a;},[]);
+ const cuts=[0,width];for(const end of segments.slice(0,-1)){const advance=measure(text.slice(0,end)),cut=rtl?width-3-advance:advance;cuts.push(clamp(Math.round(cut),0,width));}
+ const ordered=[...new Set(cuts)].sort((a,b)=>a-b);return ordered.slice(0,-1).map((x,i)=>({x,width:ordered[i+1]-x}));
+}
 export function spaceMotion(value,velocity,target,dt,tau=.24,maxSpeed=540){
  if(!(dt>0))return {value,velocity};dt=Math.min(dt,.05);const omega=2/tau,offset=value-target,j=velocity+omega*offset,decay=Math.exp(-omega*dt),next=target+(offset+j*dt)*decay;
  const step=clamp(next-value,-maxSpeed*dt,maxSpeed*dt);return {value:value+step,velocity:Math.abs(next-value)>maxSpeed*dt?step/dt:(velocity-omega*j*dt)*decay};
@@ -39,7 +46,7 @@ export class SpaceSurface{
   const font=Math.max(7,Math.min(11,c.height*.0115)),key=[c.width,c.height,c.lang,...c.cards.map(x=>x.id+':'+x.value)].join('|');if(this.key===key)return;this.key=key;this.font=font;this.row=font*.99;this.seeded=false;
   const tokens=[];for(const card of c.cards){tokens.push(String(card.value)+' ',...words(card.label+' · '+card.scope+' '+(card.yearText||card.year)+' / ',c.lang));}if(!tokens.length)return;
   const unique=[...new Set(tokens)],canvas=document.createElement('canvas'),paint=canvas.getContext('2d'),size=64,stride=96;paint.font=`300 ${size}px ${family(c.lang)}`;
-  let x=4,y=2;const sprites=new Map();for(const text of unique){const width=Math.min(2000,Math.ceil(paint.measureText(text).width)+5);if(x+width>2048){x=4;y+=stride;}sprites.set(text,{text,x,y,width,height:stride,advance:Math.max(font*.24,(width-5)/size*font+font*.03)});x+=width+3;}
+  let x=4,y=2;const sprites=new Map();for(const text of unique){const width=Math.min(2000,Math.ceil(paint.measureText(text).width)+5);if(x+width>2048){x=4;y+=stride;}sprites.set(text,{text,x,y,width,height:stride,slices:spaceGlyphSlices(text,t=>paint.measureText(t).width,width,c.lang==='ar',c.lang),full:[{x:0,width,alpha:1}],advance:Math.max(font*.24,(width-5)/size*font+font*.03)});x+=width+3;}
   canvas.width=2048;canvas.height=y+stride+2;paint.font=`300 ${size}px ${family(c.lang)}`;paint.fillStyle='#ededeb';paint.textBaseline='middle';
   for(const s of sprites.values()){paint.direction=c.lang==='ar'?'rtl':'ltr';paint.textAlign=c.lang==='ar'?'right':'left';paint.fillText(s.text,s.x+(c.lang==='ar'?s.width-3:0),s.y+stride*.5,s.width-5);}
   this.atlas=canvas;this.sprites=sprites;this.rows=[];
@@ -65,7 +72,7 @@ export class SpaceSurface{
    for(const [a,b]of run.spans){const left=squeezeVoid(pointToScreen({x:b+dx,y:run.y+dy},c.g),centre,c.height,c.progress).x,right=squeezeVoid(pointToScreen({x:a+dx,y:run.y+dy},c.g),centre,c.height,c.progress).x;
     for(let y=Math.max(0,Math.floor(y0));y<Math.min(c.height,Math.ceil(y1));y++)bands[y].push([clamp(left,0,c.width),clamp(right,0,c.width)]);}}
   for(let y=0;y<bands.length;y++)bands[y]=mergeSpaceIntervals(bands[y]);
-  const cache=new Map(),edgeCache=new Map(),feather=clamp(c.height*.034,18,38);
+  const cache=new Map(),edgeCache=new Map(),feather=clamp(c.height*.014,8,12);
   const edgeSegments=(y,halfHeight)=>{const band=Math.round(y/2)*2,extent=Math.ceil(halfHeight),key=band+':'+extent;let segments=edgeCache.get(key);if(!segments){segments=[];for(let row=Math.max(0,Math.floor(band-extent-feather));row<Math.min(c.height,Math.ceil(band+extent+feather));row++){const dy=Math.max(0,Math.abs(row-band)-extent);for(const [a,b] of bands[row])segments.push({a,b,dy});}edgeCache.set(key,segments);}return segments;};
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=1;
   for(const lane of this.rows)for(const glyph of lane.items){
@@ -77,12 +84,15 @@ export class SpaceSurface{
     const mx=spaceMotion(glyph.x,glyph.vx,flow.x,dt),my=spaceMotion(glyph.y,glyph.vy,target.y,dt,.26,360),ms=spaceMotion(glyph.scale,glyph.vs,scale,dt,.24,8);glyph.x=mx.value;glyph.vx=mx.velocity;glyph.y=my.value;glyph.vy=my.velocity;glyph.scale=ms.value;glyph.vs=ms.velocity;
    }
    const factor=this.font/64*glyph.scale,w=s.width*factor,h=s.height*factor;if(glyph.x+w<0||glyph.x>c.width||glyph.y+h*.5<0||glyph.y-h*.5>c.height)continue;
-   const desired=spaceEdgeOpacity(glyph.x,w,edgeSegments(glyph.y,this.font*glyph.scale*.58),feather);
-   // Hide immediately at contact, reappear gently; small mask fluctuations can
-   // no longer blink a word back to full white on the very next frame.
-   glyph.alpha=Math.min(desired,glyph.alpha+(1-Math.exp(-Math.min(dt,.05)/.18))*(desired-glyph.alpha));if(!this.seeded)glyph.alpha=desired;
-   if(glyph.alpha<.008)continue;ctx.globalAlpha=glyph.alpha;
-   ctx.drawImage(this.atlas,s.x,s.y,s.width,s.height,glyph.x,glyph.y-h*.5,w,h);
+   const segments=edgeSegments(glyph.y,this.font*glyph.scale*.58),wholeOpacity=spaceEdgeOpacity(glyph.x,w,segments,feather);
+   if(!glyph.parts&&wholeOpacity<1)glyph.parts=s.slices.map(part=>({...part,alpha:1}));
+   let recovered=true;for(const part of glyph.parts||s.full){
+    const px=glyph.x+part.x*factor,pw=part.width*factor,desired=wholeOpacity===1?1:spaceEdgeOpacity(px,pw,segments,feather);
+    if(glyph.parts){part.alpha=this.seeded?Math.min(desired,part.alpha+(1-Math.exp(-Math.min(dt,.05)/(desired===1?.07:.14)))*(desired-part.alpha)):desired;if(desired===1&&part.alpha>.995)part.alpha=1;}
+    if(part.alpha<1)recovered=false;if(part.alpha<.008)continue;ctx.globalAlpha=part.alpha;
+    ctx.drawImage(this.atlas,s.x+part.x,s.y,part.width,s.height,px,glyph.y-h*.5,pw,h);
+   }
+   if(wholeOpacity===1&&recovered)glyph.parts=null;
   }
   ctx.restore();this.seeded=true;this.done=pressure.done;
  }

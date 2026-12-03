@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spacePressure,squeezeVoid,spaceLens,spaceEdgeOpacity,spaceMotion,spaceTextPosition,mergeSpaceIntervals} from '../dist/src/space-surface.js';
+import {spacePressure,squeezeVoid,spaceLens,spaceEdgeOpacity,spaceGlyphSlices,spaceMotion,spaceTextPosition,mergeSpaceIntervals} from '../dist/src/space-surface.js';
 import {Renderer} from '../dist/src/renderer.js';
 
 test('the housing void closes monotonically and disappears before the chapter ends',()=>{
@@ -37,6 +37,9 @@ test('SPACE can only paint text; a stencil, body image, clipping or erasing pass
 
 test('contact ink is invisible and the feather recovers continuously outside the silhouette',()=>{const segments=[{a:200,b:400,dy:0}];assert.equal(spaceEdgeOpacity(220,10,segments,24),0);assert.equal(spaceEdgeOpacity(190,10,segments,24),0);assert.equal(spaceEdgeOpacity(150,10,segments,24),1);let previous=0;for(let d=0;d<=24;d+=.25){const alpha=spaceEdgeOpacity(400+d,10,segments,24);assert.ok(alpha>=previous&&alpha<=1);assert.ok(alpha-previous<.02);previous=alpha;}assert.equal(spaceEdgeOpacity(220,10,[{a:200,b:400,dy:24}],24),1);});
 test('a changing free-side target cannot teleport visible text and springs settle without bounce',()=>{let value=0,velocity=0,previous=0;for(let i=0;i<180;i++){({value,velocity}=spaceMotion(value,velocity,300,1/60));assert.ok(value>=previous-1e-8&&value<=300);assert.ok(value-previous<=540/60+1e-8);previous=value;}assert.ok(Math.abs(value-300)<.001);const reversed=spaceMotion(value,velocity,-300,1/60);assert.ok(Math.abs(reversed.value-value)<=9);});
-test('pressure and boundary type growth become visible earlier while keeping the void floor anchored',()=>{const p=spacePressure(.35);assert.ok(p.widthScale<.68);assert.ok(spaceLens({x:840,y:360},{x:640,y:360},.35,1280).scale>2);assert.ok(spaceLens({x:640,y:360},{x:640,y:360},.5,1280).scale>4.6);});
+test('the first third preserves recognisable proportions while type starts to grow independently',()=>{for(const progress of [0,.1,.2,1/3])assert.equal(spacePressure(progress).widthScale,1);assert.ok(spacePressure(.5).widthScale>.75);assert.ok(spacePressure(.8).widthScale<.2);assert.ok(spaceLens({x:640,y:360},{x:640,y:360},.3,1280).scale>2);assert.ok(spaceLens({x:640,y:360},{x:640,y:360},.8,1280).scale>6);});
 
 test('soft movement remains comparable across 30, 60 and 120 Hz',()=>{const run=fps=>{let value=0,velocity=0;for(let i=0;i<fps*3;i++){({value,velocity}=spaceMotion(value,velocity,100+Math.sin((i+1)/fps)*40,1/fps));}return value;};assert.ok(Math.abs(run(30)-run(120))<1);assert.ok(Math.abs(run(60)-run(120))<1);});
+
+test('atlas slices cover each shaped word with no gaps, including RTL and combining characters',()=>{for(const [word,rtl,lang,count] of [['HOUSING',false,'en',7],['100%',false,'en',4],['空間',false,'zh',2],['a\u0301b',false,'en',2],['هواء',true,'ar',4]]){const width=word.length*32+5,parts=spaceGlyphSlices(word,s=>s.length*32,width,rtl,lang);assert.equal(parts.length,count);assert.equal(parts[0].x,0);assert.equal(parts.reduce((n,p)=>n+p.width,0),width);for(let i=1;i<parts.length;i++)assert.equal(parts[i].x,parts[i-1].x+parts[i-1].width);}});
+test('a touching character fades without hiding the rest of its word',()=>{const parts=spaceGlyphSlices('HOME',s=>s.length*10,40),segments=[{a:125,b:200,dy:0}],alphas=parts.map(p=>spaceEdgeOpacity(90+p.x,p.width,segments,10));assert.equal(alphas[0],1);assert.equal(alphas.at(-1),0);assert.ok(alphas[2]>0&&alphas[2]<1);});

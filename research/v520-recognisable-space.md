@@ -1,0 +1,9 @@
+# V5.20 · recognisable SPACE silhouette
+
+The edge feather is reduced from 18–38 px to 8–12 px. A word no longer disappears as one rectangle: only near the body, its existing atlas image is divided into grapheme-width slices, each with its own opacity. The source word remains shaped as a whole, including Arabic joining; no script is reconstructed from isolated letter images. Words away from the edge still use one cached draw. Incoming contact remains invisible immediately, edge recovery is eased, and fully clear type recovers faster (70 ms time constant) to reduce dark trails.
+
+The first third retains the original silhouette proportions. Compression then begins smoothly, keeps the floor anchored and closes by 96%. Type enlargement follows a separate continuous curve, so the early section can build pressure while the participant can still recognise their head, shoulders and arms. Rendering remains exclusively text; no human layer, outline, stencil or erasing pass is introduced.
+
+Verification: 308 Node tests passed. New cases cover full proportions through the first third, independent early type growth, complete atlas coverage without gaps for Latin, numbers, Chinese, combining characters and RTL text, and one touching character fading without hiding its word. Browser fixture: English moving mask at 30%, 8,030 text atoms / 360 frames, mean draw 2.82 ms and p95 3.30 ms. Chinese full compression ramp: 29,040 atoms / 360 frames, mean 8.23 ms and p95 17.10 ms, final silhouette closed. Arabic moving mask at 40%: 11,404 atoms / 360 frames, mean 3.15 ms and p95 3.70 ms, no console errors. Chinese 48% inspected for recognisable proportions. These are synthetic-mask visual checks, not measurements of every webcam/lighting condition.
+
+Only SPACE and its app/renderer import chain are versioned for this release; camera initialization retains V5.18.1 module paths.
