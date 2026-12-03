@@ -75,3 +75,6 @@ export function compact(value, language) {
 export function countryName(code, language) {
   try { return new Intl.DisplayNames([locales[language]], {type:'region'}).of(code); } catch { return code; }
 }
+
+const visionRetryHelp={en:'Vision could not start. Check your connection, then choose Try Again.',zh:'辨識未能啟動。請確認網路後按「重試」，重新載入辨識功能。',es:'No se pudo iniciar la detección. Comprueba la conexión y pulsa Reintentar.',fr:'La détection n’a pas démarré. Vérifie la connexion puis réessaie.',ja:'認識を開始できませんでした。接続を確認して、もう一度お試しください。',ko:'인식을 시작하지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.',ar:'تعذّر بدء التعرّف. تحقّق من الاتصال ثم أعد المحاولة.'};
+for(const [lang,message]of Object.entries(visionRetryHelp))languages[lang].modelHelp=message;

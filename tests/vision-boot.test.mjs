@@ -9,14 +9,14 @@ function fixture(){
  const boot=new VisionBoot({createWorker(){const worker={sent:[],terminated:false,postMessage(m){this.sent.push(m);},terminate(){this.terminated=true;},emit(m){this.onmessage({data:m});}};workers.push(worker);return worker;},onProgress:(...p)=>progress.push(p),onReady:m=>ready.push(m),onMessage:m=>messages.push(m),onError:e=>errors.push(e),setTimeout,clearTimeout});
  return {boot,workers,messages,errors,ready,progress,timers,advance};
 }
-test('a hung GPU worker is terminated and retried once on CPU, then times out instead of hanging',()=>{
- const f=fixture();f.boot.start();assert.equal(f.workers[0].sent[0].delegate,'GPU');f.advance(20000);
+test('CPU startup terminates a stalled model and retries cleanly with refreshed assets once',()=>{
+ const f=fixture();f.boot.start();assert.equal(f.workers[0].sent[0].delegate,'CPU');f.advance(18000);
  assert.equal(f.workers.length,2);assert.ok(f.workers[0].terminated);assert.equal(f.workers[1].sent[0].delegate,'CPU');
- f.advance(45000);assert.equal(f.errors.length,1);assert.equal(f.boot.worker,null);assert.equal(f.timers.size,0);f.advance(100000);assert.equal(f.errors.length,1);
+ f.advance(18000);assert.equal(f.errors.length,1);assert.equal(f.boot.worker,null);assert.equal(f.timers.size,0);f.advance(100000);assert.equal(f.errors.length,1);
 });
-test('continuing progress cannot postpone the absolute ninety-second initialization deadline',()=>{
- const f=fixture();f.boot.start();for(let i=0;i<8;i++){f.advance(10000);f.boot.worker.emit({type:'progress',value:.15});}f.advance(10000);
- assert.equal(f.errors.length,1);assert.match(f.errors[0].message,/timed out/);assert.equal(f.workers.length,1);
+test('duplicate progress cannot postpone a stalled stage and genuine stage progress cannot exceed the global deadline',()=>{
+ const f=fixture();f.boot.start();f.boot.worker.emit({type:'progress',value:.5,stage:'body'});f.advance(10000);f.boot.worker.emit({type:'progress',value:.5,stage:'body'});f.advance(8000);assert.equal(f.workers.length,2);assert.equal(f.workers[1].sent[0].reloadAssets,true);
+ const g=fixture();g.boot.start();for(let i=0;i<5;i++){g.advance(10000);g.boot.worker.emit({type:'progress',value:i*.1,stage:'stage'+i});}g.advance(10000);assert.equal(g.errors.length,1);assert.match(g.errors[0].message,/timed out/);
 });
 test('worker errors retry during boot and CPU failures are reported only once',()=>{
  const f=fixture();f.boot.start();f.workers[0].onerror({message:'GPU unavailable'});assert.equal(f.workers.length,2);
@@ -26,10 +26,16 @@ test('worker errors retry during boot and CPU failures are reported only once',(
 test('ready clears every startup timer, relays inference frames and reports later worker failure',()=>{
  const f=fixture();f.boot.start();const worker=f.boot.worker;worker.emit({type:'ready',segmentLabels:['background','person']});assert.equal(f.ready.length,1);assert.equal(f.timers.size,0);
  worker.emit({type:'hands',hands:[[]]});worker.emit({type:'result',landmarks:[]});f.advance(100000);assert.equal(f.messages.length,2);assert.equal(f.errors.length,0);
- worker.onerror({message:'runtime failure'});assert.equal(f.workers.length,1);assert.equal(f.errors.length,1);
+ worker.onerror({message:'runtime failure'});assert.equal(f.workers.length,2);assert.equal(f.errors.length,0);f.workers[1].emit({type:'ready'});f.workers[1].onerror({message:'repeated runtime failure'});assert.equal(f.errors.length,1);
 });
 test('old workers and stopped sessions cannot signal ready, add progress or restart detection',()=>{
- const f=fixture();f.boot.start();const stale=f.boot.worker;f.advance(20000);const current=f.boot.worker,progress=f.progress.length;
+ const f=fixture();f.boot.start();const stale=f.boot.worker;f.advance(18000);const current=f.boot.worker,progress=f.progress.length;
  stale.emit({type:'ready'});stale.emit({type:'progress',value:1});stale.onerror({message:'late'});assert.equal(f.ready.length,0);assert.equal(f.progress.length,progress);assert.equal(f.boot.worker,current);
  f.boot.stop();current.emit({type:'ready'});current.emit({type:'hands'});f.advance(100000);assert.equal(f.ready.length,0);assert.equal(f.messages.length,0);assert.equal(f.errors.length,0);assert.equal(f.timers.size,0);
 });
+
+test('a stalled first inference recovers even if the worker has already sent an early hand result',()=>{const f=fixture();f.boot.start();const old=f.boot.worker;old.emit({type:'ready'});assert.equal(f.boot.beginFrame(),true);assert.equal(f.boot.beginFrame(),false);old.emit({type:'hands',hands:[]});f.advance(6000);assert.equal(old.terminated,true);assert.equal(f.workers.length,2);assert.equal(f.boot.ready,false);f.workers[1].emit({type:'ready'});assert.equal(f.boot.beginFrame(),true);f.advance(6000);assert.equal(f.errors.length,1);assert.equal(f.timers.size,0);});
+test('terminal frame messages clear the watchdog and allow the next frame; cancellation clears every timer',()=>{for(const type of ['result','skipped','frame-error']){const f=fixture();f.boot.start();f.boot.worker.emit({type:'ready'});assert.equal(f.boot.beginFrame(),true);f.boot.worker.emit({type});f.advance(6100);assert.equal(f.workers.length,1);assert.equal(f.boot.beginFrame(),true);f.boot.stop();f.advance(100000);assert.equal(f.errors.length,0);assert.equal(f.timers.size,0);}});
+test('late old-worker responses cannot unlock an in-flight request on the recovered worker',()=>{const f=fixture();f.boot.start();const old=f.boot.worker;old.emit({type:'ready'});f.boot.beginFrame();f.advance(6000);const current=f.boot.worker;current.emit({type:'ready'});f.boot.beginFrame();old.emit({type:'result'});assert.equal(f.boot.beginFrame(),false);assert.equal(f.messages.length,0);current.emit({type:'result'});assert.equal(f.boot.beginFrame(),true);});
+
+test('repeated inference exceptions trigger one clean restart instead of leaving a nonworking ready worker',()=>{const f=fixture();f.boot.start();const old=f.boot.worker;old.emit({type:'ready'});for(let i=0;i<3;i++){f.boot.beginFrame();old.emit({type:'frame-error',message:'broken graph'});}assert.equal(f.workers.length,2);assert.equal(old.terminated,true);assert.equal(f.boot.ready,false);assert.equal(f.errors.length,0);});

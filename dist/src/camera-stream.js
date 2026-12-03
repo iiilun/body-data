@@ -10,7 +10,8 @@ export async function startCameraStream(video,mediaDevices,options={}){
   let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=schedule(()=>reject(namedError('TimeoutError',message)),ms);})]).finally(()=>cancel(timer));
  };
  let accepting=true,stream;
- const request=Promise.resolve().then(()=>mediaDevices.getUserMedia(options.constraints||{audio:false,video:{width:{ideal:1280},height:{ideal:720},aspectRatio:{ideal:options.aspect||16/9},frameRate:{ideal:30,max:30},facingMode:{ideal:'user'}}}));
+ const constraints=options.constraints||{audio:false,video:{width:{ideal:1280},height:{ideal:720},aspectRatio:{ideal:options.aspect||16/9},frameRate:{ideal:30,max:30},facingMode:{ideal:'user'}}};
+ const request=Promise.resolve().then(async()=>{try{return await mediaDevices.getUserMedia(constraints);}catch(error){if(!options.constraints&&error.name==='OverconstrainedError')return mediaDevices.getUserMedia({audio:false,video:true});throw error;}});
  request.then(value=>{if(!accepting||!isCurrent())stop(value);},()=>{});
  try{
   stream=await bounded(request,options.acquireTimeout??45000,'Camera permission or device startup timed out');
@@ -18,9 +19,12 @@ export async function startCameraStream(video,mediaDevices,options={}){
   video.muted=true;video.defaultMuted=true;video.autoplay=true;video.playsInline=true;
   video.setAttribute('muted','');video.setAttribute('playsinline','');video.setAttribute('autoplay','');
   video.srcObject=stream;options.onStream?.(stream);
-  const usable=()=>video.readyState>=2&&video.videoWidth>0&&!video.paused;
-  try{await bounded(Promise.resolve().then(()=>video.play()),options.playTimeout??8000,'Camera video playback timed out');}
-  catch(error){if(!usable())throw namedError('CameraPlaybackError','Camera could not start playing. Retry to start the camera.',error);}
+  const usable=()=>video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0&&!video.paused;
+  let poll;try{
+   const frames=new Promise((resolve,reject)=>{const check=()=>{if(!isCurrent()){reject(aborted());return;}if(usable()){resolve();return;}poll=schedule(check,25);};check();});
+   const playback=Promise.resolve().then(()=>video.play()).then(()=>new Promise(()=>{}),error=>{if(!usable())throw error;});
+   await bounded(Promise.race([frames,playback]),options.playTimeout??8000,'Camera video frames timed out');
+  }catch(error){throw namedError('CameraPlaybackError','Camera could not deliver video frames. Retry to start the camera.',error);}finally{cancel(poll);}
   if(!isCurrent())throw aborted();
   if(!usable())throw namedError('CameraPlaybackError','Camera did not provide a playable video frame. Retry to start the camera.');
   return stream;

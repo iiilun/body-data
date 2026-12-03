@@ -1,4 +1,4 @@
-import {clamp,lerp,hash,smoothstep} from './math.js?v=5.16.0';
+import {clamp,lerp,hash,smoothstep} from './math.js?v=5.17.0';
 
 export function materialKey(cell,pose){
  if(!pose?.[11]||!pose?.[12])return cell.id;

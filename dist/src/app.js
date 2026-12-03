@@ -1,36 +1,36 @@
-import {dictionary,languages,locales} from './i18n.js?v=5.16.0';
-import {clamp,pointToScreen} from './math.js?v=5.16.0';
-import {DataService} from './data.js?v=5.16.0';
-import {Renderer,demoPose} from './renderer.js?v=5.16.0';
-import {BodyTracker} from './interaction.js?v=5.16.0';
-import {copy,icon,icons,experienceMetric,facts,displayYear} from './experience.js?v=5.16.0';
-import {Catalogue,words} from './catalogue.js?v=5.16.0';
-import {sceneWords} from './scene-copy.js?v=5.16.0';
-import {previewHand} from './glass-model.js?v=5.16.0';
-import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=5.16.0';
-import {createTopicFace,faceLabel} from './cube-art.js?v=5.16.0';
-import {GestureCube,cubeControlHands,PoseGate,poseMatch,FACE_SCENES,preferredControlHand} from './controls.js?v=5.16.0';
-import {ArrivalView} from './arrival-view.js?v=5.16.0';
-import {UnfoldTransition,faceOrientation} from './unfold-transition.js?v=5.16.0';
-import {WorldClockView,worldClockCopy,WORLD_CLOCK_REFERENCE} from './world-clock.js?v=5.16.0';
-import {UnfoldView} from './unfold-view.js?v=5.16.0';
-import {menuCubeSize} from './arrival.js?v=5.16.0';
-import {poseInstructions,alignmentTitles,alignmentHints,handAlignmentTitles,handAlignmentHints} from './onboarding-copy.js?v=5.16.0';
-import {breatheHandMatch} from './hand-alignment.js?v=5.16.0';
-import {freshPersonMask} from './camera-alignment.js?v=5.16.0';
-import {DwellTargets} from './gesture-targets.js?v=5.16.0';
-import {GestureToolbar} from './gesture-toolbar.js?v=5.16.0';
-import {PAGE_DURATIONS,pageProgress,pageCountdown} from './page-timing.js?v=5.16.0';
-import {DataDrag} from './data-drag.js?v=5.16.0';
-import {FullscreenControl,fullscreenElement} from './fullscreen-control.js?v=5.16.0';
-import {PrologueSequence} from './prologue.js?v=5.16.0';
-import {PrologueView} from './prologue-view.js?v=5.16.0';
-import {OPENING_FACTS,openingFacts,openingOverview} from './prologue-facts.js?v=5.16.0';
-import {prologueCopy} from './prologue-copy.js?v=5.16.0';
-import {startCameraStream} from './camera-stream.js?v=5.16.0';
-import {VisionBoot} from './vision-boot.js?v=5.16.0';
-import {ChapterView} from './chapter-view.js?v=5.16.0';
-import {chapterCopy,resolveChapterFacts} from './chapter-copy.js?v=5.16.0';
+import {dictionary,languages,locales} from './i18n.js?v=5.17.0';
+import {clamp,pointToScreen} from './math.js?v=5.17.0';
+import {DataService} from './data.js?v=5.17.0';
+import {Renderer,demoPose} from './renderer.js?v=5.17.0';
+import {BodyTracker} from './interaction.js?v=5.17.0';
+import {copy,icon,icons,experienceMetric,facts,displayYear} from './experience.js?v=5.17.0';
+import {Catalogue,words} from './catalogue.js?v=5.17.0';
+import {sceneWords} from './scene-copy.js?v=5.17.0';
+import {previewHand} from './glass-model.js?v=5.17.0';
+import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=5.17.0';
+import {createTopicFace,faceLabel} from './cube-art.js?v=5.17.0';
+import {GestureCube,cubeControlHands,PoseGate,poseMatch,FACE_SCENES,preferredControlHand} from './controls.js?v=5.17.0';
+import {ArrivalView} from './arrival-view.js?v=5.17.0';
+import {UnfoldTransition,faceOrientation} from './unfold-transition.js?v=5.17.0';
+import {WorldClockView,worldClockCopy,WORLD_CLOCK_REFERENCE} from './world-clock.js?v=5.17.0';
+import {UnfoldView} from './unfold-view.js?v=5.17.0';
+import {menuCubeSize} from './arrival.js?v=5.17.0';
+import {poseInstructions,alignmentTitles,alignmentHints,handAlignmentTitles,handAlignmentHints} from './onboarding-copy.js?v=5.17.0';
+import {breatheHandMatch} from './hand-alignment.js?v=5.17.0';
+import {freshPersonMask} from './camera-alignment.js?v=5.17.0';
+import {DwellTargets} from './gesture-targets.js?v=5.17.0';
+import {GestureToolbar} from './gesture-toolbar.js?v=5.17.0';
+import {PAGE_DURATIONS,pageProgress,pageCountdown} from './page-timing.js?v=5.17.0';
+import {DataDrag} from './data-drag.js?v=5.17.0';
+import {FullscreenControl,fullscreenElement} from './fullscreen-control.js?v=5.17.0';
+import {PrologueSequence} from './prologue.js?v=5.17.0';
+import {PrologueView} from './prologue-view.js?v=5.17.0';
+import {OPENING_FACTS,openingFacts,openingOverview} from './prologue-facts.js?v=5.17.0';
+import {prologueCopy} from './prologue-copy.js?v=5.17.0';
+import {startCameraStream} from './camera-stream.js?v=5.17.0';
+import {VisionBoot} from './vision-boot.js?v=5.17.0';
+import {ChapterView} from './chapter-view.js?v=5.17.0';
+import {chapterCopy,resolveChapterFacts} from './chapter-copy.js?v=5.17.0';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),topics=['shelter','hold','space','thirst','offline','breathe'],requestedScene=params.get('scene')==='vacant'?'breathe':params.get('scene');
 const data=new DataService(),catalogue=new Catalogue(),renderer=new Renderer($('stage'));
 const ui={state:'arrival',entranceComplete:false,previewRequested:params.get('demo')==='1',scene:'',language:languages[params.get('lang')]?params.get('lang'):'en',demo:false,tracker:new BodyTracker(),cube:new GestureCube(),gate:new PoseGate(),pose:[],hands:[],mask:null,worker:null,stream:null,busy:false,visionReady:false,session:0,time:0,elapsed:0,guideElapsed:0,lastFrame:performance.now(),lastInference:0,lastVideoTime:-1,inferenceMs:0,frameErrors:0,modelProgress:0,booting:false,errorType:null,metric:null,cards:[],mouse:null,pointerFist:false,dragging:false,gestureSeen:false,observer:{shelter:0,hold:0,space:0,thirst:0,offline:0,breathe:0},alignment:null,exitHold:0,loaded:false,statsKey:'',resultReason:'time'};
@@ -104,15 +104,15 @@ async function startCamera(){
  if(session!==ui.session)return;
  try{
   ui.visionBoot=new VisionBoot({
-   createWorker:()=>new Worker(new URL('../vision-worker.js?v=5.16.0',import.meta.url)),
-   onWorker:worker=>{if(session===ui.session)ui.worker=worker;},
+   createWorker:()=>new Worker(new URL('../vision-worker.js?v=5.17.0',import.meta.url)),
+   onWorker:worker=>{if(session===ui.session){ui.worker=worker;ui.busy=false;ui.frameErrors=0;ui.lastVideoTime=-1;if(!worker)ui.visionReady=false;}},
    onProgress:value=>{if(session===ui.session)ui.modelProgress=value;},
    onReady:()=>{if(session!==ui.session)return;ui.visionReady=true;ui.booting=false;ui.modelProgress=1;if(ui.entranceComplete&&ui.loaded&&['arrival','idle','loading'].includes(ui.state))menu(true);},
    onMessage:r=>{
    if(session!==ui.session)return;
    if(r.type==='hands'){ui.tracker.updateHands(r.hands,r.handedness,r.timestamp,r.gestures);return;}
    if(r.type==='result'){ui.busy=false;ui.frameErrors=0;ui.inferenceMs=r.elapsed;ui.tracker.update(r.landmarks,r.hands,r.handedness,r.timestamp,r.handTime,r.gestures);if(r.mask)ui.mask={data:r.mask,hasPerson:r.mask.some(v=>v>0),width:r.width,height:r.height,origin:r.landmarks?.[11]&&r.landmarks?.[12]?{x:(r.landmarks[11].x+r.landmarks[12].x)/2,y:(r.landmarks[11].y+r.landmarks[12].y)/2}:null,timestamp:r.timestamp};}
-   else if(r.type==='skipped'){ui.busy=false;if(r.elapsed)ui.inferenceMs=r.elapsed;}else if(r.type==='frame-error'){ui.busy=false;if(++ui.frameErrors>=5)error('model',r.message)}
+   else if(r.type==='skipped'){ui.busy=false;if(r.elapsed)ui.inferenceMs=r.elapsed;}else if(r.type==='frame-error'){ui.busy=false;if(++ui.frameErrors>=5)ui.visionBoot?.workerFailed(Error(r.message))}
    },onError:e=>{if(session===ui.session)error('model',e.message)}
   });ui.visionBoot.start();
  }catch(e){if(session===ui.session)error('model',e)}
@@ -173,8 +173,8 @@ function renderSources(){
 }
 async function sendFrame(now){
  const v=$('camera');if(!ui.visionReady||ui.busy||!ui.worker||v.readyState<2||document.hidden)return;if(now-ui.lastInference<Math.max(28,ui.inferenceMs*.85)||v.currentTime===ui.lastVideoTime)return;
- ui.busy=true;ui.lastInference=now;ui.lastVideoTime=v.currentTime;const session=ui.session;
- try{const bitmap=await createImageBitmap(v,{resizeWidth:480,resizeHeight:Math.round(480*v.videoHeight/v.videoWidth),resizeQuality:'low'});if(session!==ui.session||!ui.worker){bitmap.close();return;}ui.worker.postMessage({type:'frame',bitmap,timestamp:now,mode:ui.scene==='breathe'?'hands':['arrival','scanning','prologue'].includes(ui.state)||$('sources-dialog').open?'menu':ui.state==='align'?'align':'active'},[bitmap]);}catch(e){ui.busy=false;if(++ui.frameErrors>=5)error('model',e)}
+ if(!ui.visionBoot?.beginFrame())return;ui.busy=true;ui.lastInference=now;ui.lastVideoTime=v.currentTime;const session=ui.session,worker=ui.worker;
+ try{const bitmap=await createImageBitmap(v,{resizeWidth:480,resizeHeight:Math.round(480*v.videoHeight/v.videoWidth),resizeQuality:'low'});if(session!==ui.session||worker!==ui.worker||!ui.visionReady){bitmap.close();return;}worker.postMessage({type:'frame',bitmap,timestamp:now,mode:ui.scene==='breathe'?'hands':['arrival','scanning','prologue'].includes(ui.state)||$('sources-dialog').open?'menu':ui.state==='align'?'align':'active'},[bitmap]);}catch(e){if(session!==ui.session||worker!==ui.worker)return;ui.busy=false;ui.visionBoot?.clearFrame();if(++ui.frameErrors>=5)ui.visionBoot?.workerFailed(e)}
 }
 function coach(){ $('coach').hidden=true; }
 function screenHands(){

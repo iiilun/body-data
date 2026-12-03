@@ -1,5 +1,5 @@
-import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.16.0';
-import {ChapterSprites} from './chapter-view.js?v=5.16.0';
+import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.17.0';
+import {ChapterSprites} from './chapter-view.js?v=5.17.0';
 
 const NS='http://www.w3.org/2000/svg',sides=['front','back','right','left','top','bottom'];
 function node(doc,tag,className){const element=doc.createElement(tag);if(className)element.className=className;return element;}
@@ -17,6 +17,10 @@ export function prologueGridCells({from=1,to=from,mix=1,width,height,count=64}){
   cells.push({index:i,columns:to,parentColumns:from,retained,layoutMix:q,x:ox+(tx-ox)*q,y:oy+(ty-oy)*q,width:width/to*scale,height:height/to*scale,alpha:retained?1:opacity,scale});
  }
  return cells;
+}
+
+export function prologueCellPlacement(sprites,{numberHeight,gap,labelHeight}){
+ return {number:{x:-sprites.number.width/2,y:-sprites.number.height/2},label:{x:-sprites.label.width/2,y:numberHeight/2+gap},meta:{x:-sprites.meta.width/2,y:numberHeight/2+gap+labelHeight+gap}};
 }
 
 export class PrologueView{
@@ -82,8 +86,9 @@ export class PrologueView{
    let layout=metrics.get(target);if(!layout){
     const gutter=Math.max(4,cw*.025),padding=ch*.055,gap=Math.max(3,ch*.022),labelSize=Math.max(7,Math.min(target===1?20:14,ch*.047)),metaSize=Math.max(6,Math.min(10,ch*.028));
     const active=facts.slice(0,target*target),labels=active.map(f=>wrap(String(f.label),labelSize,cw-gutter*2)),labelHeight=Math.max(...labels.map(lines=>lines.length))*labelSize*1.15;
-    let size=Math.min(ch*.62,cw*.48,(ch-padding*2-labelHeight-metaSize-gap*3)/.9);const baseSize=size;ctx.font=`300 ${baseSize}px ${this.language==='ar'?'"Noto Sans Arabic",Arial':'"Helvetica Neue",Helvetica,Arial'}`;for(const f of active)size=Math.min(size,baseSize*((cw-gutter*2)/Math.max(1,ctx.measureText(f.value).width)));
-    layout={gutter,padding,gap,labelSize,metaSize,labelHeight,size:Math.max(8,size)};metrics.set(target,layout);
+    let size=Math.min(ch*.56,cw*.46);const baseSize=size;ctx.font=`300 ${baseSize}px ${this.language==='ar'?'"Noto Sans Arabic",Arial':'"Helvetica Neue",Helvetica,Arial'}`;for(const f of active)size=Math.min(size,baseSize*((cw-gutter*2)/Math.max(1,ctx.measureText(f.value).width)));
+    size=Math.max(8,size);ctx.font=`300 ${size}px ${this.language==='ar'?'"Noto Sans Arabic",Arial':'"Helvetica Neue",Helvetica,Arial'}`;ctx.textBaseline='middle';const numberHeight=Math.max(...active.map(f=>{const m=ctx.measureText(f.value);return (m.actualBoundingBoxAscent||size*.7)+(m.actualBoundingBoxDescent||size*.3)+Math.ceil(size*.05)*2+2;}));
+    layout={gutter,padding,gap,labelSize,metaSize,labelHeight,numberHeight,size};metrics.set(target,layout);
    }
    const {gutter,padding,gap,labelSize,metaSize,labelHeight,size}=layout;let sprites=this.gridCache.get(key);
    if(!sprites){
@@ -94,11 +99,7 @@ export class PrologueView{
     sprites={number,label,meta,canvas:number.canvas};this.gridCache.set(key,sprites);
    }
    const scale=cell.width/cw;ctx.save();ctx.globalAlpha=cell.alpha;ctx.translate(cell.x,cell.y);ctx.scale(scale,scale);
-   const start=this.language==='ar'?cw*.5-gutter:-cw*.5+gutter,edge=sprite=>this.language==='ar'?start-sprite.width+(sprite.padding||0):start-(sprite.padding||0),q=cell.layoutMix??1,fromSingle=cell.retained&&cell.parentColumns===1;
-   const numberY=-ch*.5+padding+(size*.86-sprites.number.height)*.5,labelY=-ch*.5+padding+size*.90+gap,metaY=labelY+labelHeight+gap;
-   const draw=(sprite,x,y)=>ctx.drawImage(sprite.canvas,x,y,sprite.width,sprite.height);
-   if(target===1){draw(sprites.number,-sprites.number.width*.5,-sprites.number.height*.5);draw(sprites.label,-sprites.label.width*.5,ch*.22);draw(sprites.meta,-sprites.meta.width*.5,ch*.34);}
-   else{draw(sprites.number,fromSingle?-sprites.number.width*.5+(edge(sprites.number)+sprites.number.width*.5)*q:edge(sprites.number),fromSingle?-sprites.number.height*.5+(numberY+sprites.number.height*.5)*q:numberY);draw(sprites.label,fromSingle?-sprites.label.width*.5+(edge(sprites.label)+sprites.label.width*.5)*q:edge(sprites.label),fromSingle?ch*.22+(labelY-ch*.22)*q:labelY);draw(sprites.meta,fromSingle?-sprites.meta.width*.5+(edge(sprites.meta)+sprites.meta.width*.5)*q:edge(sprites.meta),fromSingle?ch*.34+(metaY-ch*.34)*q:metaY);}ctx.restore();
+   const placement=prologueCellPlacement(sprites,layout);for(const name of ['number','label','meta']){const sprite=sprites[name],at=placement[name];ctx.drawImage(sprite.canvas,at.x,at.y,sprite.width,sprite.height);}ctx.restore();
   }
 
  }
