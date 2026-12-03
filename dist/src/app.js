@@ -1,11 +1,11 @@
 import {dictionary,languages,locales} from './i18n.js?v=5.18.1';
 import {clamp,pointToScreen} from './math.js?v=5.18.1';
 import {DataService} from './data.js?v=5.18.1';
-import {Renderer,demoPose} from './renderer.js?v=5.20.0';
+import {Renderer,demoPose} from './renderer.js?v=5.21.0';
 import {BodyTracker} from './interaction.js?v=5.18.1';
 import {copy,icon,icons,experienceMetric,facts,displayYear} from './experience.js?v=5.18.1';
-import {Catalogue,words} from './catalogue.js?v=5.18.1';
-import {sceneWords} from './scene-copy.js?v=5.18.1';
+import {Catalogue,words} from './catalogue.js?v=5.21.0';
+import {sceneWords} from './scene-copy.js?v=5.21.0';
 import {previewHand} from './glass-model.js?v=5.18.1';
 import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=5.18.1';
 import {createTopicFace,faceLabel} from './cube-art.js?v=5.18.1';
@@ -15,7 +15,7 @@ import {UnfoldTransition,faceOrientation} from './unfold-transition.js?v=5.18.1'
 import {WorldClockView,worldClockCopy,WORLD_CLOCK_REFERENCE} from './world-clock.js?v=5.18.1';
 import {UnfoldView} from './unfold-view.js?v=5.18.1';
 import {menuCubeSize} from './arrival.js?v=5.18.1';
-import {poseInstructions,alignmentTitles,alignmentHints,handAlignmentTitles,handAlignmentHints} from './onboarding-copy.js?v=5.18.1';
+import {poseInstructions,alignmentTitles,alignmentHints,handAlignmentTitles,handAlignmentHints} from './onboarding-copy.js?v=5.21.0';
 import {breatheHandMatch} from './hand-alignment.js?v=5.18.1';
 import {freshPersonMask} from './camera-alignment.js?v=5.18.1';
 import {DwellTargets} from './gesture-targets.js?v=5.18.1';
@@ -29,6 +29,7 @@ import {OPENING_FACTS,openingFacts,openingOverview} from './prologue-facts.js?v=
 import {prologueCopy} from './prologue-copy.js?v=5.18.1';
 import {startCameraStream} from './camera-stream.js?v=5.18.1';
 import {VisionBoot} from './vision-boot.js?v=5.18.1';
+import {transmissionMatch} from './offline-model.js?v=5.21.0';
 import {ChapterView} from './chapter-view.js?v=5.18.1';
 import {chapterCopy,resolveChapterFacts} from './chapter-copy.js?v=5.18.1';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),topics=['shelter','hold','space','thirst','offline','breathe'],requestedScene=params.get('scene')==='vacant'?'breathe':params.get('scene');
@@ -174,7 +175,7 @@ function renderSources(){
 async function sendFrame(now){
  const v=$('camera');if(!ui.visionReady||ui.busy||!ui.worker||v.readyState<2||document.hidden)return;if(now-ui.lastInference<Math.max(28,ui.inferenceMs*.85)||v.currentTime===ui.lastVideoTime)return;
  if(!ui.visionBoot?.beginFrame())return;ui.busy=true;ui.lastInference=now;ui.lastVideoTime=v.currentTime;const session=ui.session,worker=ui.worker;
- try{const bitmap=await createImageBitmap(v,{resizeWidth:480,resizeHeight:Math.round(480*v.videoHeight/v.videoWidth),resizeQuality:'low'});if(session!==ui.session||worker!==ui.worker||!ui.visionReady){bitmap.close();return;}worker.postMessage({type:'frame',bitmap,timestamp:now,mode:ui.scene==='breathe'?'hands':['arrival','scanning','prologue'].includes(ui.state)||$('sources-dialog').open?'menu':ui.state==='align'?'align':'active'},[bitmap]);}catch(e){if(session!==ui.session||worker!==ui.worker)return;ui.busy=false;ui.visionBoot?.clearFrame();if(++ui.frameErrors>=5)ui.visionBoot?.workerFailed(e)}
+ try{const bitmap=await createImageBitmap(v,{resizeWidth:480,resizeHeight:Math.round(480*v.videoHeight/v.videoWidth),resizeQuality:'low'});if(session!==ui.session||worker!==ui.worker||!ui.visionReady){bitmap.close();return;}worker.postMessage({type:'frame',bitmap,timestamp:now,mode:ui.scene==='breathe'?'hands':ui.scene==='offline'&&ui.state==='active'?'menu':['arrival','scanning','prologue'].includes(ui.state)||$('sources-dialog').open?'menu':ui.state==='align'?'align':'active'},[bitmap]);}catch(e){if(session!==ui.session||worker!==ui.worker)return;ui.busy=false;ui.visionBoot?.clearFrame();if(++ui.frameErrors>=5)ui.visionBoot?.workerFailed(e)}
 }
 function coach(){ $('coach').hidden=true; }
 function screenHands(){
@@ -215,13 +216,19 @@ function tick(now){
    ui.hands=targets.map((p,i)=>({...previewHand(p.x,p.y,.05,i?-1:1),id:'glass-preview'+i,open:1,fist:false}));
    for(let i=0;i<2;i++)ui.pose[15+i]={...ui.pose[15+i],...ui.hands[i].landmarks[0],visibility:1};
   }
+  if(ui.scene==='offline'){
+   const g=renderer.geometry(4/3),screenCentre=ui.mouse?clamp(ui.mouse.x/innerWidth,.15,.85):.5+Math.sin(ui.time*.42)*.29,cx=1-screenCentre,cy=ui.mouse?clamp((ui.mouse.y-g.y)/g.height,.28,.70):.40+Math.sin(ui.time*.7)*.035,centre=(ui.pose[11].x+ui.pose[12].x)/2;
+   for(const p of ui.pose)p.x+=cx-centre;
+   ui.hands=[cx-.11,cx+.11].map((x,i)=>{const h=previewHand(x,cy,.055,i?-1:1),dx=x-h.x,dy=cy-h.y;return {...h,x,y:cy,landmarks:h.landmarks.map(p=>({...p,x:p.x+dx,y:p.y+dy})),id:'offline-preview'+i,observed:true,open:ui.pointerFist?0:1,fist:ui.pointerFist};});
+   for(let i=0;i<2;i++){ui.pose[15+i]={...ui.hands[i].landmarks[0],visibility:1};const shoulder=ui.pose[11+i],wrist=ui.pose[15+i];ui.pose[13+i]={x:(shoulder.x+wrist.x)/2,y:Math.max(shoulder.y,wrist.y)+.10,visibility:1};}
+  }
   if(ui.scene==='breathe'){
    const g=renderer.geometry(4/3),p=ui.mouse?{x:1-(ui.mouse.x-g.x)/g.width,y:(ui.mouse.y-g.y)/g.height}:{x:.5,y:.55},sample=previewHand(p.x,p.y,.075),dx=p.x-sample.x,dy=p.y-sample.y;
    ui.hands=[{...sample,x:p.x,y:p.y,landmarks:sample.landmarks.map(q=>({...q,x:q.x+dx,y:q.y+dy})),id:'breathe-preview',open:1,fist:false,pinch:false,observed:true}];
   }
  }
  else{ui.pose=ui.tracker.pose(now);ui.hands=ui.tracker.hands(now);}
- const present=ui.demo||(ui.scene==='breathe'?ui.state==='active'||ui.hands.some(h=>h.observed!==false):now-ui.tracker.lastBody<650);if(ui.stream&&!ui.demo)sendFrame(now);
+ const present=ui.demo||(['breathe','offline'].includes(ui.scene)?ui.state==='active'||ui.hands.some(h=>h.observed!==false):now-ui.tracker.lastBody<650);if(ui.stream&&!ui.demo)sendFrame(now);
  const storyVisible=!$('sources-dialog').open&&(ui.state==='prologue'&&prologueSequence.snapshot().phase==='story'||ui.state==='briefing'&&chapterView.sequence.snapshot().phase==='story');$('story-skip').hidden=!storyVisible;document.body.dataset.story=String(storyVisible);
  const pointers=screenHands();arrival.setInputReady(ui.demo||ui.visionReady);
  if(ui.state==='arrival'){
@@ -248,9 +255,9 @@ function tick(now){
   ui.guideElapsed+=pageDt;text('guide-count',new Intl.NumberFormat(locales[ui.language]).format(Math.max(1,pageCountdown('guide',ui.guideElapsed))));document.querySelector('.guide-progress i').style.width=pageProgress('guide',ui.guideElapsed)*100+'%';if(ui.guideElapsed>=PAGE_DURATIONS.guide&&!(ui.demo&&params.get('guide')==='1'))align();
  }else if(ui.state==='align'){
   const aspect=ui.demo?4/3:$('camera').videoWidth/$('camera').videoHeight||16/9,g=renderer.geometry(aspect),pose=ui.pose.map(p=>{const q=pointToScreen(p,g);return {...p,x:q.x/innerWidth,y:q.y/innerHeight}});
-  const handsOnly=ui.scene==='breathe',visibleMask=handsOnly?true:ui.demo?!!renderer.cameraAlignment.previewMask:freshPersonMask(ui.mask,now),match=ui.demo?{ready:params.get('ready')==='1'||params.get('frame')!=='1'}:handsOnly?breatheHandMatch(renderer.handPoints({g,hands:ui.hands}),innerWidth,innerHeight):poseMatch(ui.scene,pose);
+  const handsOnly=ui.scene==='breathe',visibleMask=handsOnly?true:ui.demo?!!renderer.cameraAlignment.previewMask:freshPersonMask(ui.mask,now),match=ui.demo?{ready:params.get('ready')==='1'||params.get('frame')!=='1'}:handsOnly?breatheHandMatch(renderer.handPoints({g,hands:ui.hands}),innerWidth,innerHeight):ui.scene==='offline'?transmissionMatch(renderer.handPoints({g,hands:ui.hands}),innerWidth,innerHeight):poseMatch(ui.scene,pose);
   ui.alignment=ui.gate.update(ui.demo&&params.get('frame')==='1'?0:pageDt,{...match,ready:match.ready&&visibleMask},present);if(document.body.dataset.poseReady!==String(ui.alignment.ready))document.body.dataset.poseReady=String(ui.alignment.ready);
-  text('countdown',ui.alignment.ready?new Intl.NumberFormat(locales[ui.language]).format(ui.alignment.count):'');text('align-status',ui.alignment.ready?words[ui.language].holdPose:(handsOnly?handAlignmentHints:alignmentHints)[ui.language]);
+  text('countdown',ui.alignment.ready?new Intl.NumberFormat(locales[ui.language]).format(ui.alignment.count):'');text('align-status',ui.alignment.ready?words[ui.language].holdPose:ui.scene==='offline'?poseInstructions[ui.language].offline:(handsOnly?handAlignmentHints:alignmentHints)[ui.language]);
   document.querySelector('.alignment-progress i').style.width=ui.alignment.progress*100+'%';
   if(ui.alignment.done)activate();
  }else if(ui.state==='active'){

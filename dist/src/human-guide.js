@@ -10,7 +10,7 @@ export function humanPose(scene,time=0){
  if(scene==='shelter'){p.leftElbow=point(-177,110);p.rightElbow=point(177,110);p.leftWrist=point(-79,15+wave*4);p.rightWrist=point(79,15+wave*4);p.leftPalm=point(1,-.15);p.rightPalm=point(-1,-.15);}
  if(scene==='thirst'){p.leftElbow=point(-200,270);p.rightElbow=point(200,270);p.leftWrist=point(-222+wave*15,155);p.rightWrist=point(222-wave*15,155);p.leftPalm=p.rightPalm=point(0,-1);}
  if(scene==='space'){p.leftElbow=point(-190,182);p.rightElbow=point(190,182);p.leftWrist=point(-279-wave*16,194);p.rightWrist=point(279+wave*16,194);p.leftPalm=point(-1,0);p.rightPalm=point(1,0);}
- if(scene==='offline'){p.leftElbow=point(-188,224);p.rightElbow=point(188,224);p.leftWrist=point(-193,119);p.rightWrist=point(193,119);p.leftPalm=p.rightPalm=point(0,-1);p.shift=wave*25;}
+ if(scene==='offline'){p.leftElbow=point(-188,224);p.rightElbow=point(188,224);p.leftWrist=point(-153,150);p.rightWrist=point(153,150);p.leftPalm=p.rightPalm=point(0,-1);p.shift=wave*25;}
  if(scene==='vacant'){p.leftElbow=point(-183,201);p.rightElbow=point(183,211);p.leftWrist=point(-274+wave*18,211-wave*12);p.rightWrist=point(279,205);p.leftPalm=point(-1,-.2);p.rightPalm=point(1,-.2);p.closedLeft=wave>.1;}
  for(const name of ['head','leftShoulder','rightShoulder','leftElbow','rightElbow','leftWrist','rightWrist'])p[name].y+=breath;
  return p;

@@ -1,3 +1,4 @@
+import {offlineCopy} from './offline-copy.js?v=5.21.0';
 export const poseInstructions={
  en:{shelter:'RAISE BOTH HANDS ABOVE YOUR HEAD.',hold:'OPEN BOTH ARMS AT SHOULDER HEIGHT.',space:'OPEN YOUR ARMS. LEAVE ROOM TO MOVE.',thirst:'SHOW BOTH OPEN PALMS IN FRONT OF YOU.',offline:'RAISE BOTH HANDS BESIDE YOUR HEAD.',vacant:'REACH OUT WITH BOTH ARMS.'},
  zh:{shelter:'將雙手舉到頭頂上方。',hold:'雙臂完整張開，與肩膀同高。',space:'張開雙臂，為移動保留空間。',thirst:'在身體前方，張開雙手手掌。',offline:'將雙手舉到頭部兩側。',vacant:'向兩側伸出雙臂。'},
@@ -15,3 +16,5 @@ const breathePoses={en:'OPEN ONE PALM IN FRONT OF THE CAMERA.',zh:'在鏡頭前�
 for(const [lang,value]of Object.entries(breathePoses))poseInstructions[lang].breathe=value;
 export const handAlignmentTitles={en:'SHOW AN OPEN PALM',zh:'讓張開的手掌入鏡',es:'MUESTRA UNA PALMA ABIERTA',fr:'MONTRE UNE PAUME OUVERTE',ja:'開いた手のひらを見せてください',ko:'펼친 손바닥을 보여 주세요',ar:'أظهر راحة يد مفتوحة'};
 export const handAlignmentHints={en:'ONE OPEN PALM IS ENOUGH. KEEP IT IN VIEW.',zh:'一隻張開的手掌即可，讓它保持在鏡頭內。',es:'BASTA UNA MANO ABIERTA. MANTÉNLA EN PANTALLA.',fr:'UNE SEULE MAIN OUVERTE SUFFIT. GARDE-LA DANS LE CADRE.',ja:'開いた手のひらが一つあれば始められます。そのまま画面内に。',ko:'펼친 손바닥 하나면 충분합니다. 화면 안에 유지하세요.',ar:'تكفي راحة يد واحدة مفتوحة. أبقها داخل الإطار.'};
+
+for(const [lang,c]of Object.entries(offlineCopy))poseInstructions[lang].offline=c.pose;
