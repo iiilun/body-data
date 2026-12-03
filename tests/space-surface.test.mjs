@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spacePressure,squeezeVoid,spaceLens,spaceTextPosition,mergeSpaceIntervals} from '../dist/src/space-surface.js';
+import {spacePressure,squeezeVoid,spaceLens,spaceEdgeOpacity,spaceMotion,spaceTextPosition,mergeSpaceIntervals} from '../dist/src/space-surface.js';
 import {Renderer} from '../dist/src/renderer.js';
 
 test('the housing void closes monotonically and disappears before the chapter ends',()=>{
@@ -23,7 +23,7 @@ test('SPACE activity bypasses camera colour sampling and mosaic painting complet
 
 test('the growing type lens remains ordered and allocates spacing with type size',()=>{
  for(const progress of [.25,.5,.8,1]){let x=-Infinity;for(let i=-1000;i<=2000;i+=8){const p=spaceLens({x:i,y:360},{x:640,y:360},progress,1280);assert.ok(p.x>x);assert.ok(p.scale>=.6);x=p.x;}}
- const a=spaceLens({x:640,y:360},{x:640,y:360},1,1280),b=spaceLens({x:648,y:360},{x:640,y:360},1,1280);assert.ok(b.x-a.x>8*3.5);assert.equal(a.scale,3.8);
+ const a=spaceLens({x:640,y:360},{x:640,y:360},1,1280),b=spaceLens({x:648,y:360},{x:640,y:360},1,1280);assert.ok(b.x-a.x>8*3.5);assert.equal(a.scale,6.5);
 });
 
 test('text is distributed through free intervals, preserving the spaces between arms, torso and legs',()=>{
@@ -34,3 +34,9 @@ test('text is distributed through free intervals, preserving the spaces between 
 test('SPACE can only paint text; a stencil, body image, clipping or erasing pass cannot return',async()=>{
  const {readFile}=await import('node:fs/promises'),source=await readFile(new URL('../dist/src/space-surface.js',import.meta.url),'utf8');assert.doesNotMatch(source,/globalCompositeOperation|destination-out|putImageData|createImageData|ctx\.clip|ctx\.fillRect/);assert.equal((source.match(/ctx\.drawImage/g)||[]).length,1);assert.match(source,/drawImage\(this.atlas/);
 });
+
+test('contact ink is invisible and the feather recovers continuously outside the silhouette',()=>{const segments=[{a:200,b:400,dy:0}];assert.equal(spaceEdgeOpacity(220,10,segments,24),0);assert.equal(spaceEdgeOpacity(190,10,segments,24),0);assert.equal(spaceEdgeOpacity(150,10,segments,24),1);let previous=0;for(let d=0;d<=24;d+=.25){const alpha=spaceEdgeOpacity(400+d,10,segments,24);assert.ok(alpha>=previous&&alpha<=1);assert.ok(alpha-previous<.02);previous=alpha;}assert.equal(spaceEdgeOpacity(220,10,[{a:200,b:400,dy:24}],24),1);});
+test('a changing free-side target cannot teleport visible text and springs settle without bounce',()=>{let value=0,velocity=0,previous=0;for(let i=0;i<180;i++){({value,velocity}=spaceMotion(value,velocity,300,1/60));assert.ok(value>=previous-1e-8&&value<=300);assert.ok(value-previous<=540/60+1e-8);previous=value;}assert.ok(Math.abs(value-300)<.001);const reversed=spaceMotion(value,velocity,-300,1/60);assert.ok(Math.abs(reversed.value-value)<=9);});
+test('pressure and boundary type growth become visible earlier while keeping the void floor anchored',()=>{const p=spacePressure(.35);assert.ok(p.widthScale<.68);assert.ok(spaceLens({x:840,y:360},{x:640,y:360},.35,1280).scale>2);assert.ok(spaceLens({x:640,y:360},{x:640,y:360},.5,1280).scale>4.6);});
+
+test('soft movement remains comparable across 30, 60 and 120 Hz',()=>{const run=fps=>{let value=0,velocity=0;for(let i=0;i<fps*3;i++){({value,velocity}=spaceMotion(value,velocity,100+Math.sin((i+1)/fps)*40,1/fps));}return value;};assert.ok(Math.abs(run(30)-run(120))<1);assert.ok(Math.abs(run(60)-run(120))<1);});

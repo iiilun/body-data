@@ -1,12 +1,13 @@
 import {clamp,pointToScreen} from './math.js?v=5.18.1';
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-export function spacePressure(progress){const p=smooth(((Number.isFinite(progress)?progress:0)-.04)/.92);return {pressure:p,widthScale:1-p,heightScale:1-p,done:p>=1};}
+export function spacePressure(progress){const p=smooth(((Number.isFinite(progress)?progress:0)-.04)/.92)**.82;return {pressure:p,widthScale:1-p,heightScale:1-p,done:p>=1};}
 export function squeezeVoid(point,centre,bottom,progress){const p=spacePressure(progress);return {x:centre+(point.x-centre)*p.widthScale,y:bottom+(point.y-bottom)*p.heightScale};}
-// A continuous lens enlarges type and its surrounding spacing together. The
-// minimum local derivative keeps adjacent rows/words from crossing or jittering.
-export function spaceLens(point,focus,progress,width,power=2.8*spacePressure(progress).pressure){
- const dx=point.x-focus.x,dy=point.y-focus.y,r=Math.hypot(dx,dy)/(width*.22),strength=power,exp=Math.exp(-r),stretch=1+strength*exp;
- return {x:focus.x+dx*stretch,y:focus.y+dy*stretch,scale:Math.max(.6,1+strength*exp*(1-r))};
+// Spacing stays ordered, while the visible type grows faster than the field.
+// Growth reaches the silhouette boundary rather than only its empty centre.
+export function spaceLens(point,focus,progress,width,power=5.5*(1-(1-spacePressure(progress).pressure)**1.7)){
+ const dx=point.x-focus.x,dy=point.y-focus.y,radius=width*.18,ex=Math.exp(-Math.abs(dx)/radius),ey=Math.exp(-Math.abs(dy)/radius);
+ const warp=d=>d+power*radius*Math.sign(d)*(1-Math.exp(-Math.abs(d)/radius));
+ return {x:focus.x+warp(dx),y:focus.y+warp(dy),scale:1+power*Math.min(ex,ey)};
 }
 export function spaceLine(intervals,viewport){
  const free=[];let start=0;for(const [a,b] of intervals||[]){if(a>start)free.push([start,a]);start=Math.max(start,b);}if(start<viewport)free.push([start,viewport]);
@@ -19,12 +20,21 @@ export function spaceTextPosition(x,width,intervals,viewport,line=spaceLine(inte
  return {x,scale:1};
 }
 export function mergeSpaceIntervals(intervals,padding=0){const sorted=intervals.map(([a,b])=>[a-padding,b+padding]).sort((a,b)=>a[0]-b[0]),out=[];for(const item of sorted){const last=out.at(-1);if(last&&item[0]<=last[1]+1)last[1]=Math.max(last[1],item[1]);else out.push(item);}return out;}
+// Distance is measured against the actual ink rectangle, not its target. Type
+// cannot travel visibly through the void while its position is still easing.
+export function spaceEdgeOpacity(x,width,segments,feather){
+ let distance2=feather*feather;for(const {a,b,dy} of segments){const dx=Math.max(a-(x+width),x-b,0);distance2=Math.min(distance2,dx*dx+dy*dy);if(distance2===0)return 0;}return smooth(Math.sqrt(distance2)/feather);
+}
+export function spaceMotion(value,velocity,target,dt,tau=.24,maxSpeed=540){
+ if(!(dt>0))return {value,velocity};dt=Math.min(dt,.05);const omega=2/tau,offset=value-target,j=velocity+omega*offset,decay=Math.exp(-omega*dt),next=target+(offset+j*dt)*decay;
+ const step=clamp(next-value,-maxSpeed*dt,maxSpeed*dt);return {value:value+step,velocity:Math.abs(next-value)>maxSpeed*dt?step/dt:(velocity-omega*j*dt)*decay};
+}
 const family=lang=>lang==='ar'?'"Noto Sans Arabic",Arial,sans-serif':'"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto Sans KR",sans-serif';
 const words=(text,lang)=>lang==='ar'?(String(text).match(/\S+\s*/gu)||[]).reverse():/^(zh|ja)$/.test(lang)?Array.from(text):String(text).match(/\S+\s*/gu)||[];
 // Only text is painted. The person mask supplies geometric obstacles, never a composited layer.
 export class SpaceSurface{
  constructor(){this.reset();}
- reset(){this.key='';this.maskStamp=null;this.runs=null;this.base=[];this.rows=[];this.seeded=false;}
+ reset(){this.key='';this.maskStamp=null;this.runs=null;this.base=[];this.rows=[];this.seeded=false;this.focus=null;}
  prepare(ctx,c){
   const font=Math.max(7,Math.min(11,c.height*.0115)),key=[c.width,c.height,c.lang,...c.cards.map(x=>x.id+':'+x.value)].join('|');if(this.key===key)return;this.key=key;this.font=font;this.row=font*.99;this.seeded=false;
   const tokens=[];for(const card of c.cards){tokens.push(String(card.value)+' ',...words(card.label+' · '+card.scope+' '+(card.yearText||card.year)+' / ',c.lang));}if(!tokens.length)return;
@@ -33,7 +43,7 @@ export class SpaceSurface{
   canvas.width=2048;canvas.height=y+stride+2;paint.font=`300 ${size}px ${family(c.lang)}`;paint.fillStyle='#ededeb';paint.textBaseline='middle';
   for(const s of sprites.values()){paint.direction=c.lang==='ar'?'rtl':'ltr';paint.textAlign=c.lang==='ar'?'right':'left';paint.fillText(s.text,s.x+(c.lang==='ar'?s.width-3:0),s.y+stride*.5,s.width-5);}
   this.atlas=canvas;this.sprites=sprites;this.rows=[];
-  for(let y=-c.height*.18+font*.6,index=0;y<c.height*1.18+font;y+=this.row,index++){const lane={y,index,items:[]};let x=-c.width*.18,n=index*7;while(x<c.width*1.18){const sprite=sprites.get(tokens[n++%tokens.length]);lane.items.push({baseX:x,basePoint:{x,y},x,y,scale:1,sprite});x+=sprite.advance;}this.rows.push(lane);}
+  for(let y=-c.height*.18+font*.6,index=0;y<c.height*1.18+font;y+=this.row,index++){const lane={y,index,items:[]};let x=-c.width*.18,n=index*7;while(x<c.width*1.18){const sprite=sprites.get(tokens[n++%tokens.length]);lane.items.push({baseX:x,basePoint:{x,y},x,y,scale:1,vx:0,vy:0,vs:0,alpha:1,sprite});x+=sprite.advance;}this.rows.push(lane);}
  }
  setMask(c){
   const mask=c.demo?c.previewMask:c.mask;if(!mask?.data||!mask.width||!mask.height)return null;
@@ -48,21 +58,30 @@ export class SpaceSurface{
   const current=a&&b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2}:origin||{x:.5,y:.5},dx=origin?clamp(current.x-origin.x,-.25,.25):0,dy=origin?clamp(current.y-origin.y,-.2,.2):0,centre=pointToScreen(current,c.g).x;
   const pressure=spacePressure(c.progress);let top=c.height,bottom=0;
   if(mask)for(const point of this.base){const p=squeezeVoid(pointToScreen({x:point.x+dx,y:point.y+dy},c.g),centre,c.height,c.progress);top=Math.min(top,p.y);bottom=Math.max(bottom,p.y);}
-  const focus={x:centre,y:mask?(top+bottom)*.5:c.height*.5},dt=Number.isFinite(c.dt)?Math.max(0,c.dt):0,follow=this.seeded?(dt?1-Math.exp(-dt/.055):0):1;
+  const dt=Number.isFinite(c.dt)?Math.max(0,c.dt):0,targetFocus={x:centre,y:mask?(top+bottom)*.5:c.height*.5},focusFollow=this.seeded?1-Math.exp(-Math.min(dt,.05)/.11):1;if(!this.focus)this.focus={...targetFocus};this.focus.x+=(targetFocus.x-this.focus.x)*focusFollow;this.focus.y+=(targetFocus.y-this.focus.y)*focusFollow;const focus=this.focus;
   const bands=Array.from({length:Math.ceil(c.height)},()=>[]);
   if(mask&&!pressure.done)for(const run of this.runs){
    const y0=squeezeVoid({x:centre,y:c.g.y+(run.y+dy)*c.g.height},centre,c.height,c.progress).y,y1=y0+run.h*c.g.height*pressure.heightScale;
    for(const [a,b]of run.spans){const left=squeezeVoid(pointToScreen({x:b+dx,y:run.y+dy},c.g),centre,c.height,c.progress).x,right=squeezeVoid(pointToScreen({x:a+dx,y:run.y+dy},c.g),centre,c.height,c.progress).x;
     for(let y=Math.max(0,Math.floor(y0));y<Math.min(c.height,Math.ceil(y1));y++)bands[y].push([clamp(left,0,c.width),clamp(right,0,c.width)]);}}
-  const cache=new Map();
+  for(let y=0;y<bands.length;y++)bands[y]=mergeSpaceIntervals(bands[y]);
+  const cache=new Map(),edgeCache=new Map(),feather=clamp(c.height*.034,18,38);
+  const edgeSegments=(y,halfHeight)=>{const band=Math.round(y/2)*2,extent=Math.ceil(halfHeight),key=band+':'+extent;let segments=edgeCache.get(key);if(!segments){segments=[];for(let row=Math.max(0,Math.floor(band-extent-feather));row<Math.min(c.height,Math.ceil(band+extent+feather));row++){const dy=Math.max(0,Math.abs(row-band)-extent);for(const [a,b] of bands[row])segments.push({a,b,dy});}edgeCache.set(key,segments);}return segments;};
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=1;
   for(const lane of this.rows)for(const glyph of lane.items){
-   const target=spaceLens(glyph.basePoint,focus,c.progress,c.width,2.8*pressure.pressure),s=glyph.sprite,rawFactor=this.font/64*target.scale,rawWidth=s.width*rawFactor,rawHeight=s.height*rawFactor;
+   const target=spaceLens(glyph.basePoint,focus,c.progress,c.width),s=glyph.sprite,rawFactor=this.font/64*target.scale,rawWidth=s.width*rawFactor,rawHeight=s.height*rawFactor;
    const band=Math.round(target.y/4)*4,extent=Math.ceil(rawHeight*.34),key=band+':'+extent;let obstacles=cache.get(key);
    if(!obstacles){const spans=[];for(let y=Math.max(0,band-extent);y<Math.min(c.height,band+extent+1);y++)spans.push(...bands[y]);const intervals=mergeSpaceIntervals(spans,1.5);obstacles={intervals,line:spaceLine(intervals,c.width)};cache.set(key,obstacles);}
    const flow=spaceTextPosition(target.x,rawWidth,obstacles.intervals,c.width,obstacles.line),scale=target.scale*flow.scale;
-   glyph.x+=(flow.x-glyph.x)*follow;glyph.y+=(target.y-glyph.y)*follow;glyph.scale+=(scale-glyph.scale)*follow;
+   if(!this.seeded){glyph.x=flow.x;glyph.y=target.y;glyph.scale=scale;}else{
+    const mx=spaceMotion(glyph.x,glyph.vx,flow.x,dt),my=spaceMotion(glyph.y,glyph.vy,target.y,dt,.26,360),ms=spaceMotion(glyph.scale,glyph.vs,scale,dt,.24,8);glyph.x=mx.value;glyph.vx=mx.velocity;glyph.y=my.value;glyph.vy=my.velocity;glyph.scale=ms.value;glyph.vs=ms.velocity;
+   }
    const factor=this.font/64*glyph.scale,w=s.width*factor,h=s.height*factor;if(glyph.x+w<0||glyph.x>c.width||glyph.y+h*.5<0||glyph.y-h*.5>c.height)continue;
+   const desired=spaceEdgeOpacity(glyph.x,w,edgeSegments(glyph.y,this.font*glyph.scale*.58),feather);
+   // Hide immediately at contact, reappear gently; small mask fluctuations can
+   // no longer blink a word back to full white on the very next frame.
+   glyph.alpha=Math.min(desired,glyph.alpha+(1-Math.exp(-Math.min(dt,.05)/.18))*(desired-glyph.alpha));if(!this.seeded)glyph.alpha=desired;
+   if(glyph.alpha<.008)continue;ctx.globalAlpha=glyph.alpha;
    ctx.drawImage(this.atlas,s.x,s.y,s.width,s.height,glyph.x,glyph.y-h*.5,w,h);
   }
   ctx.restore();this.seeded=true;this.done=pressure.done;
