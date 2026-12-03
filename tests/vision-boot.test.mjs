@@ -10,13 +10,13 @@ function fixture(){
  return {boot,workers,messages,errors,ready,progress,timers,advance};
 }
 test('CPU startup terminates a stalled model and retries cleanly with refreshed assets once',()=>{
- const f=fixture();f.boot.start();assert.equal(f.workers[0].sent[0].delegate,'CPU');f.advance(18000);
+ const f=fixture();f.boot.start();assert.equal(f.workers[0].sent[0].delegate,'CPU');f.advance(30000);
  assert.equal(f.workers.length,2);assert.ok(f.workers[0].terminated);assert.equal(f.workers[1].sent[0].delegate,'CPU');
- f.advance(18000);assert.equal(f.errors.length,1);assert.equal(f.boot.worker,null);assert.equal(f.timers.size,0);f.advance(100000);assert.equal(f.errors.length,1);
+ f.advance(30000);assert.equal(f.errors.length,1);assert.equal(f.boot.worker,null);assert.equal(f.timers.size,0);f.advance(100000);assert.equal(f.errors.length,1);
 });
 test('duplicate progress cannot postpone a stalled stage and genuine stage progress cannot exceed the global deadline',()=>{
- const f=fixture();f.boot.start();f.boot.worker.emit({type:'progress',value:.5,stage:'body'});f.advance(10000);f.boot.worker.emit({type:'progress',value:.5,stage:'body'});f.advance(8000);assert.equal(f.workers.length,2);assert.equal(f.workers[1].sent[0].reloadAssets,true);
- const g=fixture();g.boot.start();for(let i=0;i<5;i++){g.advance(10000);g.boot.worker.emit({type:'progress',value:i*.1,stage:'stage'+i});}g.advance(10000);assert.equal(g.errors.length,1);assert.match(g.errors[0].message,/timed out/);
+ const f=fixture();f.boot.start();f.boot.worker.emit({type:'progress',value:.5,stage:'body'});f.advance(10000);f.boot.worker.emit({type:'progress',value:.5,stage:'body'});f.advance(20000);assert.equal(f.workers.length,2);assert.equal(f.workers[1].sent[0].reloadAssets,true);
+ const g=fixture();g.boot.start();for(let i=0;i<29;i++){g.advance(10000);g.boot.worker.emit({type:'progress',value:i*.1,stage:'stage'+i});}g.advance(10000);assert.equal(g.errors.length,1);assert.match(g.errors[0].message,/timed out/);
 });
 test('worker errors retry during boot and CPU failures are reported only once',()=>{
  const f=fixture();f.boot.start();f.workers[0].onerror({message:'GPU unavailable'});assert.equal(f.workers.length,2);
@@ -29,7 +29,7 @@ test('ready clears every startup timer, relays inference frames and reports late
  worker.onerror({message:'runtime failure'});assert.equal(f.workers.length,2);assert.equal(f.errors.length,0);f.workers[1].emit({type:'ready'});f.workers[1].onerror({message:'repeated runtime failure'});assert.equal(f.errors.length,1);
 });
 test('old workers and stopped sessions cannot signal ready, add progress or restart detection',()=>{
- const f=fixture();f.boot.start();const stale=f.boot.worker;f.advance(18000);const current=f.boot.worker,progress=f.progress.length;
+ const f=fixture();f.boot.start();const stale=f.boot.worker;f.advance(30000);const current=f.boot.worker,progress=f.progress.length;
  stale.emit({type:'ready'});stale.emit({type:'progress',value:1});stale.onerror({message:'late'});assert.equal(f.ready.length,0);assert.equal(f.progress.length,progress);assert.equal(f.boot.worker,current);
  f.boot.stop();current.emit({type:'ready'});current.emit({type:'hands'});f.advance(100000);assert.equal(f.ready.length,0);assert.equal(f.messages.length,0);assert.equal(f.errors.length,0);assert.equal(f.timers.size,0);
 });

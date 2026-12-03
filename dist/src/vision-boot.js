@@ -4,11 +4,11 @@ export class VisionBoot{
  constructor({createWorker,onWorker=()=>{},onProgress=()=>{},onReady=()=>{},onMessage=()=>{},onError=()=>{},setTimeout:setTimer=(fn,ms)=>globalThis.setTimeout(fn,ms),clearTimeout:clearTimer=id=>globalThis.clearTimeout(id)}){Object.assign(this,{createWorker,onWorker,onProgress,onReady,onMessage,onError,setTimer,clearTimer});this._worker=null;this.active=false;this.ready=false;this.stallTimer=null;this.totalTimer=null;this.frameTimer=null;}
  get worker(){return this._worker;}
  start(){this.stop();this.active=true;this.ready=false;this.startupRetries=0;this.runtimeRetries=0;this.beginStartup();this.spawn(false);return this.worker;}
- beginStartup(){this.clearTimer(this.totalTimer);this.totalTimer=this.setTimer(()=>this.fail(Error('Vision initialization timed out')),60000);}
+ beginStartup(){this.clearTimer(this.totalTimer);this.totalTimer=this.setTimer(()=>this.fail(Error('Vision initialization timed out')),300000);}
  clearStartup(){this.clearTimer(this.stallTimer);this.clearTimer(this.totalTimer);this.stallTimer=this.totalTimer=null;}
  clearFrame(){this.clearTimer(this.frameTimer);this.frameTimer=null;this.inflight=false;}
  stop(){this.active=false;this.ready=false;this.clearStartup();this.clearFrame();this._worker?.terminate();this._worker=null;this.onWorker(null);}
- armStall(){this.clearTimer(this.stallTimer);this.stallTimer=this.setTimer(()=>this.workerFailed(Error('Vision initialization stalled at '+(this.stage||'runtime'))),18000);}
+ armStall(){this.clearTimer(this.stallTimer);this.stallTimer=this.setTimer(()=>this.workerFailed(Error('Vision initialization stalled at '+(this.stage||'runtime'))),30000);}
  beginFrame(){if(!this.active||!this.ready||this.inflight)return false;this.inflight=true;this.frameTimer=this.setTimer(()=>this.workerFailed(Error('Vision frame processing timed out')),6000);return true;}
  spawn(reloadAssets){
   this.clearTimer(this.stallTimer);this.clearFrame();this._worker?.terminate();this._worker=null;this.ready=false;this.frameErrors=0;this.stage='';this.progress=-1;this.onWorker(null);this.onProgress(0,'CPU');
@@ -16,7 +16,7 @@ export class VisionBoot{
   this._worker=worker;this.onWorker(worker);this.armStall();
   worker.onmessage=({data:message})=>{
    if(!this.active||worker!==this.worker)return;
-   if(message.type==='progress'){if(!this.ready){const stage=message.stage||'';if(stage!==this.stage||message.value>this.progress){this.stage=stage;this.progress=Math.max(this.progress,message.value||0);this.armStall();this.onProgress(this.progress,'CPU');}}return;}
+   if(message.type==='progress'){if(!this.ready){const stage=message.stage||'';if(stage!==this.stage||message.value>this.progress){this.stage=stage;this.progress=Math.max(this.progress,message.value||0);this.armStall();this.onProgress(this.progress,'CPU',stage,message);}}return;}
    if(message.type==='ready'){if(!this.ready){this.ready=true;this.clearStartup();this.onReady(message);}return;}
    if(message.type==='error'){this.workerFailed(Error(message.message||'Vision worker failed'));return;}
    if(['result','skipped','frame-error'].includes(message.type))this.clearFrame();

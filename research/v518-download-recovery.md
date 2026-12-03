@@ -1,0 +1,9 @@
+# V5.18 · confirmed cold-network model failure
+
+Reproduced V5.17 on the published GitHub Pages site with a live camera: video was playing at 1280×720 while startup stayed at 15%. The browser eventually reported `Model download timed out`. A separate cold GET from the public model URL received only 1,494,505 / 8,373,440 bytes in 45 seconds. The previous 12-second absolute transfer deadline aborted legitimate traffic, and the retry restarted the same large asset.
+
+Downloads now use a 20-second no-byte-progress timeout, with a separate four-minute per-transfer cap. Each received chunk updates actual progress and renews the idle deadline. HTTP failures, HTML, short and truncated responses remain rejected, and retries remain bounded. Production uses the exact upstream Google model sources and the pinned jsDelivr MediaPipe 0.10.35 WASM binary, with the bundled same-origin files as the retry source. Camera frames are processed locally as before; these URLs serve static model/runtime files only.
+
+All four large assets download concurrently. WASM is explicitly downloaded and tracked too, then passed to the constructors using a shared Blob URL, rather than hiding another 11 MB download inside the first constructor. Real byte progress renews the main-thread watchdog; a silent worker is replaced after 30 seconds, and initialization is capped at five minutes. First inference retains its six-second watchdog. Successful upstream HTTP responses can be reused by the browser cache. Loading status exposes the active stage and byte progress in its accessible label/title.
+
+Local verification: 301 tests passed, including advancing streaming responses, a stalled source switching to its alternate, truncated bodies, duplicate progress and bounded initialization. The real browser model fixture passed hands, 33-point pose, segmentation and Closed_Fist > .90 using the Blob-backed WASM path. Public-site verification is performed after deployment.

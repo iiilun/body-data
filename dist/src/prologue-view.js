@@ -1,5 +1,5 @@
-import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.17.0';
-import {ChapterSprites} from './chapter-view.js?v=5.17.0';
+import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.18.0';
+import {ChapterSprites} from './chapter-view.js?v=5.18.0';
 
 const NS='http://www.w3.org/2000/svg',sides=['front','back','right','left','top','bottom'];
 function node(doc,tag,className){const element=doc.createElement(tag);if(className)element.className=className;return element;}
