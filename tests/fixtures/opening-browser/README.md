@@ -1,0 +1,3 @@
+# Opening grid continuity
+
+Temporarily copy opening.html to dist/qa/opening.html. Use ?time=4.6&still=1 for the four-card layout; time=3.6 checks the split, 7.5 the sixteen-card layout and 10.4 the sixty-four-card layout. lang=ar checks RTL alignment. Without still the production PrologueView/Sequence animate normally. ?verify=1 samples the rendered production grid at 900 deterministic time points spanning all three splits (excluding deliberate final fade); a small readback surface counts visible ink and reports any entirely black frames. The observed browser run passed with zero black frames and minimum 219 nonblack samples. Remove the temporary dist/qa copy before publishing.

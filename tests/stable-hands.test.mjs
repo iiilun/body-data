@@ -39,14 +39,14 @@ test('pinch can start from a natural near-contact and ignores a brief tracking g
 test('right hand is preferred initially, but the current owner survives a second hand and array order changes',()=>{
  const cube=new GestureCube(),right={id:'R',handedness:'Right',x:.5,y:.5,fist:true,open:0},left={id:'L',handedness:'Left',x:.2,y:.2,open:1,fist:false};
  assert.equal(cube.controlHand([left,right]),right);cube.update(.016,[left,right],0);const start=cube.yaw;
- for(let i=0;i<40;i++)cube.update(.016,[left,{...right,x:.6}],0);assert.equal(cube.handId,'R');assert.ok(cube.yaw>start+15&&cube.yaw<start+25);
+ for(let i=0;i<40;i++)cube.update(.016,[left,{...right,x:.6}],0);assert.equal(cube.handId,'R');assert.ok(cube.yaw>start+30&&cube.yaw<start+38);
  const angle=cube.yaw;cube.update(.04,[left],0);assert.equal(cube.handId,'R');assert.equal(cube.controlHand([left]),null);assert.equal(cube.yaw,angle);
  cube.update(.04,[{...right,x:.8},left],0);assert.equal(cube.handId,'R');assert.ok(Math.abs(cube.yaw-angle)<.001);
 });
 test('a different hand takes over only after a real loss, reanchors without an angle jump, and still rotates',()=>{
  const cube=new GestureCube(),left={id:'Left',x:.4,y:.4,open:0,fist:true},right={id:'Right',x:.5,y:.5,open:0,fist:true};
  cube.update(.02,[right],0);for(let i=0;i<30;i++)cube.update(.02,[{...right,x:.6}],0);const before=cube.yaw;
- for(let i=0;i<4;i++){cube.update(.04,[left],0);assert.equal(cube.handId,'Right');assert.equal(cube.yaw,before);}cube.update(.04,[left],0);assert.equal(cube.handId,'Left');assert.ok(Math.abs(cube.yaw-before)<.001);
+ for(let i=0;i<8;i++){cube.update(.04,[left],0);assert.equal(cube.handId,'Right');assert.equal(cube.yaw,before);}cube.update(.04,[left],0);assert.equal(cube.handId,'Left');assert.ok(Math.abs(cube.yaw-before)<.001);
  for(let i=0;i<30;i++)cube.update(.02,[{...left,x:.5}],0);assert.ok(cube.yaw>before+15);
 });
 test('a pinch never becomes an open-palm face selection while the open gesture is retained',()=>{

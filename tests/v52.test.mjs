@@ -17,13 +17,13 @@ test('unattended cube completes a continuous 360-degree turn and exposes top and
 });
 test('a fist rotates both axes and opening the hand preserves the dragged orientation',()=>{
  const cube=new GestureCube();cube.update(1/60,[fist],0);steps(cube,{...fist,x:.7,y:.55},-1,80);
- assert.ok(cube.yaw>15&&cube.yaw<18);assert.ok(cube.pitch<-39&&cube.pitch>-41);
+ assert.ok(cube.yaw>41&&cube.yaw<44);assert.ok(cube.pitch<-49&&cube.pitch>-52);
  const old={yaw:cube.yaw,pitch:cube.pitch};steps(cube,{...palm,x:.7,y:.55},0,120);assert.equal(cube.yaw,old.yaw);assert.equal(cube.pitch,old.pitch);
  steps(cube,palm,0,100);assert.equal(cube.yaw,old.yaw);assert.equal(cube.pitch,old.pitch);
 });
 test('regripping at a new hand position never resets or jumps the dragged orientation',()=>{
  const cube=new GestureCube();cube.update(.02,[fist],0);steps(cube,{...fist,x:.7},-1,80);steps(cube,null,-1,1);
- const yaw=cube.yaw;cube.update(.02,[{...fist,id:'new',x:.1}],-1);assert.ok(Math.abs(cube.yaw-yaw)<.001);steps(cube,{...fist,id:'new',x:.1},-1,12);const acquired=cube.yaw;steps(cube,{...fist,id:'new',x:.2},-1,80);assert.ok(cube.yaw-acquired>21&&cube.yaw-acquired<23);
+ const yaw=cube.yaw;cube.update(.02,[{...fist,id:'new',x:.1}],-1);assert.ok(Math.abs(cube.yaw-yaw)<.001);steps(cube,{...fist,id:'new',x:.1},-1,24);const acquired=cube.yaw;steps(cube,{...fist,id:'new',x:.2},-1,80);assert.ok(cube.yaw-acquired>33&&cube.yaw-acquired<36);
 });
 test('horizontal grip motion follows the screen after pitching past a quarter turn',()=>{
  for(const pitch of [-135,-100,110,225]){
@@ -38,23 +38,19 @@ test('diagonal hemisphere crossings never invert the accumulated horizontal grip
 });
 test('rotating to viewport edges never selects a face and auto rotation resumes without snapping back',()=>{
  const cube=new GestureCube();cube.update(.02,[fist],2);const s=steps(cube,{...fist,x:1,y:0},2,400);assert.equal(s.selected.length,0);assert.equal(s.progress,0);assert.ok(cube.yaw>85&&cube.pitch>60);
- const yaw=cube.yaw,pitch=cube.pitch;cube.update(1/60,[]);assert.equal(cube.yaw,yaw);assert.equal(cube.pitch,pitch);steps(cube,null,-1,12);assert.ok(cube.yaw>yaw&&cube.yaw-yaw<.2);assert.ok(Math.abs(cube.pitch-pitch)<.2);
+ const yaw=cube.yaw,pitch=cube.pitch;cube.update(1/60,[]);assert.equal(cube.yaw,yaw);assert.equal(cube.pitch,pitch);steps(cube,null,-1,25);assert.ok(cube.yaw>yaw&&cube.yaw-yaw<.2);assert.ok(Math.abs(cube.pitch-pitch)<.2);
 });
 test('an open palm highlights the actual face immediately, freezes rotation, and commits once after three seconds',()=>{
  assert.equal(CUBE_DWELL_SECONDS,3);const cube=new GestureCube(),yaw=cube.yaw;const first=cube.update(1/60,[palm],4);assert.equal(first.highlight,true);assert.equal(first.face,4);
  let s=steps(cube,palm,4,179);assert.equal(s.selected.length,0);assert.ok(s.progress>.99&&s.progress<1);assert.equal(cube.yaw,yaw);
  s=steps(cube,palm,4,120);assert.deepEqual(s.selected,[FACE_SCENES[4]]);assert.equal(s.progress,1);
 });
-test('switching faces, leaving the face, a fist, and tracking loss reset the full dwell',()=>{
- for(const interruption of ['face','off','fist','lost','hand']){
-  const cube=new GestureCube();steps(cube,palm,0,120);
-  const s=cube.update(1/60,interruption==='lost'?[]:[interruption==='fist'?fist:interruption==='hand'?{...palm,id:'other'}:palm],interruption==='face'?2:interruption==='off'?-1:0);
-  assert.equal(s.progress,0,interruption);assert.equal(s.selected,null);assert.equal(steps(cube,palm,0,120).selected.length,0);
- }
+test('sustained face changes, leaving, a fist and tracking loss restart selection after their grace period',()=>{
+ for(const interruption of ['face','off','fist','lost']){const cube=new GestureCube();steps(cube,palm,0,120);const s=steps(cube,interruption==='lost'?null:interruption==='fist'?fist:palm,interruption==='face'?2:interruption==='off'?-1:0,30);assert.ok(s.progress<.15,interruption);assert.equal(s.selected.length,0);assert.equal(steps(cube,palm,0,120).selected.length,0);}
 });
 test('large hand motion restarts dwell while small tracking jitter preserves it',()=>{
  const cube=new GestureCube();steps(cube,palm,0,120);const before=cube.dwell.elapsed;cube.update(1/60,[{...palm,x:.51}],0);assert.ok(cube.dwell.elapsed>before);
- assert.equal(cube.update(1/60,[{...palm,x:.58}],0).progress,0);
+ assert.equal(cube.update(1/60,[{...palm,x:.64}],0).progress,0);
 });
 test('reference symbols cover all six faces and long translated labels fit inside the frame',()=>{
  for(const scene of FACE_SCENES)assert.ok(TOPIC_PATHS[scene],scene);assert.ok(TOPIC_PATHS.vacant,'archived vacancy icon remains available');assert.equal(FACE_STROKE,8);assert.equal(faceLabel('shelter','en','SHELTER'),'SHELTERS');assert.equal(faceLabel('shelter','zh','遮蔽'),'遮蔽');

@@ -1,6 +1,6 @@
-import {ChapterPile} from './chapter-pile.js?v=5.15.0';
-import {locales,dictionary} from './i18n.js?v=5.15.0';
-import {readingPages,readingTiming} from './reading.js?v=5.15.0';
+import {ChapterPile} from './chapter-pile.js?v=5.16.0';
+import {locales,dictionary} from './i18n.js?v=5.16.0';
+import {readingPages,readingTiming} from './reading.js?v=5.16.0';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
@@ -93,16 +93,16 @@ function unitOf(card,language){
 export class ChapterSprites{
  constructor(doc){this.doc=doc;this.clear();}
  clear(){for(const sprite of [this.number,this.caption])if(sprite){sprite.canvas.width=1;sprite.canvas.height=1;}this.number=this.caption=null;this.key='';}
- raster(lines,{size,lineHeight=size,language='en',weight=300,tracking=-.055,color='#fff',ratio=1}={}){
+ raster(lines,{size,lineHeight=size,language='en',weight=300,tracking=-.055,color='#fff',ratio=1,align='center'}={}){
   const canvas=this.doc.createElement('canvas'),ctx=canvas.getContext('2d'),drawn=lines.map(line=>chapterBidi(line,language));
-  const configure=()=>{ctx.font=`${weight} ${size}px ${fontFamily(language)}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction=language==='ar'?'rtl':'ltr';if('letterSpacing'in ctx)ctx.letterSpacing=language==='ar'?'0px':`${size*tracking}px`;ctx.fillStyle=color;};
+  const configure=()=>{ctx.font=`${weight} ${size}px ${fontFamily(language)}`;ctx.textAlign=align;ctx.textBaseline='middle';ctx.direction=language==='ar'?'rtl':'ltr';if('letterSpacing'in ctx)ctx.letterSpacing=language==='ar'?'0px':`${size*tracking}px`;ctx.fillStyle=color;};
   configure();let left=0,right=0,top=Infinity,bottom=-Infinity;
   drawn.forEach((line,index)=>{const m=ctx.measureText(line),y=(index-(drawn.length-1)/2)*lineHeight;left=Math.min(left,-(Number.isFinite(m.actualBoundingBoxLeft)?m.actualBoundingBoxLeft:m.width/2));right=Math.max(right,Number.isFinite(m.actualBoundingBoxRight)?m.actualBoundingBoxRight:m.width/2);top=Math.min(top,y-(Number.isFinite(m.actualBoundingBoxAscent)?m.actualBoundingBoxAscent:size*.8));bottom=Math.max(bottom,y+(Number.isFinite(m.actualBoundingBoxDescent)?m.actualBoundingBoxDescent:size*.3));});
   const padding=Math.max(3,Math.ceil(size*.05));left=Math.floor(left-padding);top=Math.floor((Number.isFinite(top)?top:-size*.8)-padding);right=Math.ceil(right+padding);bottom=Math.ceil((Number.isFinite(bottom)?bottom:size*.3)+padding);
   const width=Math.max(1,right-left),height=Math.max(1,bottom-top),resolution=Math.min(Math.max(1,ratio),2,4096/width,4096/height,Math.sqrt(2097152/(width*height)));
   canvas.width=Math.max(1,Math.ceil(width*resolution));canvas.height=Math.max(1,Math.ceil(height*resolution));ctx.setTransform(resolution,0,0,resolution,-left*resolution,-top*resolution);configure();
   drawn.forEach((line,index)=>ctx.fillText(line,0,(index-(drawn.length-1)/2)*lineHeight));
-  return {canvas,x:left,y:top,width,height,ratio:resolution};
+  return {canvas,x:left,y:top,width,height,padding,ratio:resolution};
  }
  prepare({value,numberSize,labelLines,labelSize,lineHeight,language='en',color='#fff',ratio=1,width,height,fontEpoch=0,numberTracking=-.055,labelTracking=-.025}){
   const key=JSON.stringify([value,numberSize,labelLines,labelSize,lineHeight,language,color,ratio,width,height,fontEpoch,numberTracking,labelTracking]);if(key===this.key)return this;

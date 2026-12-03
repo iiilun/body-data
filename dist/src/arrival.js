@@ -1,4 +1,4 @@
-import {clamp} from './math.js?v=5.15.0';
+import {clamp} from './math.js?v=5.16.0';
 
 export const LANGUAGE_CUBES=[
  {id:'en',name:'ENGLISH'}, {id:'es',name:'ESPAÑOL'}, {id:'fr',name:'FRANÇAIS'},

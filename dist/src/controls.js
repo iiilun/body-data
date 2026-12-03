@@ -1,4 +1,4 @@
-import {clamp,lerp} from './math.js?v=5.15.0';
+import {clamp,lerp} from './math.js?v=5.16.0';
 export const FACE_SCENES=['shelter','space','hold','thirst','offline','breathe'];
 const normals=[[0,0,1],[0,0,-1],[1,0,0],[-1,0,0],[0,-1,0],[0,1,0]];
 const radians=d=>d*Math.PI/180;
@@ -8,46 +8,62 @@ export function facingFace(pitch,yaw){
  return depth.indexOf(Math.max(...depth));
 }
 export const CUBE_DWELL_SECONDS=3;
-export const CUBE_DRAG_GAIN={yaw:230,pitch:185};
+export const CUBE_DRAG_GAIN={yaw:360,pitch:280};
 const rightHand=hand=>/^right$/i.test(hand.handedness||hand.id||'')||hand.id==='r';
 export function preferredControlHand(hands=[]){return hands.find(rightHand)||hands[0]||null;}
+// A language choice belongs to the previous page; it must not lock this cube.
+export function cubeControlHands(hands,latched){return hands.filter(hand=>!latched.has(hand.id)||String(latched.get(hand.id)?.id||'').startsWith('language:'));}
 // A fist drags the orientation around a fixed centre; a resting open palm commits.
 export class GestureCube{
  constructor(){this.reset();}
- reset(){this.pitch=-18;this.yaw=-28;this.targetPitch=-18;this.targetYaw=-28;this.face=0;this.spin=0;this.grab=null;this.dwell=null;this.committed=false;this.highlight=false;this.handId=null;this.ownerLost=0;this.idleElapsed=.35;}
- controlHand(hands=[]){return hands.find(h=>h.id===this.handId)||(this.handId!==null&&this.ownerLost<.18?null:preferredControlHand(hands));}
- update(dt,hands,hitFace=-1){
-  let selected=null;
-  let hand=this.controlHand(hands);
-  if(!hand){this.ownerLost+=dt;this.grab=null;this.dwell=null;this.committed=false;if(this.ownerLost>=.18){this.handId=null;hand=preferredControlHand(hands);}}
-  if(hand){this.ownerLost=0;if(hand.id!==this.handId){this.grab=null;this.dwell=null;this.committed=false;this.handId=hand.id;}}
-  const observed=hand?.observed!==false;
-  this.highlight=!!hand&&!hand.fist&&!hand.pinch&&hand.open>.65&&Number.isInteger(hitFace)&&hitFace>=0&&hitFace<6;
-  if(hand&&!observed){this.grab=null;}
-  else if(hand?.fist){
-   this.dwell=null;this.committed=false;
+ reset(){this.pitch=-18;this.yaw=-28;this.targetPitch=-18;this.targetYaw=-28;this.face=0;this.spin=0;this.grab=null;this.dwell=null;this.committed=false;this.highlight=false;this.handId=null;this.ownerLost=0;this.idleElapsed=.35;this.interruption=0;this.faceCandidate=null;this.faceTime=0;this.settle=null;}
+ controlHand(hands=[]){return hands.find(h=>h.id===this.handId)||(this.handId!==null&&this.ownerLost<.35?null:preferredControlHand(hands));}
+ moveGrip(hand){
+   const travel=value=>Math.sign(value)*Math.max(0,Math.abs(value)-.004),dx=travel(clamp(hand.x)-this.grab.x),dy=travel(clamp(hand.y)-this.grab.y),previousPitch=this.grab.pitch-this.grab.dy*CUBE_DRAG_GAIN.pitch;
+   this.targetPitch=this.grab.pitch-dy*CUBE_DRAG_GAIN.pitch;const direction=Math.cos(radians((previousPitch+this.targetPitch)/2))<0?-1:1;
+   this.grab.yawOffset+=(dx-this.grab.dx)*CUBE_DRAG_GAIN.yaw*direction;this.targetYaw=this.grab.yaw+this.grab.yawOffset;this.grab.dx=dx;this.grab.dy=dy;
+ }
+ update(dt,hands=[],hitFace=-1){
+  dt=Number.isFinite(dt)?clamp(dt,0,.055):0;let selected=null,hand=this.controlHand(hands);
+  if(!hand){this.ownerLost+=dt;this.grab=null;if(this.ownerLost>=.35){this.handId=null;this.dwell=null;this.committed=false;hand=preferredControlHand(hands);}}
+  if(hand){this.ownerLost=0;if(hand.id!==this.handId){this.grab=null;this.dwell=null;this.committed=false;this.interruption=0;this.handId=hand.id;}}
+  const observed=!!hand&&hand.observed!==false,palm=observed&&!hand.fist&&(!hand.pinch||hand.gesture==='Open_Palm')&&hand.open>.65,validFace=Number.isInteger(hitFace)&&hitFace>=0&&hitFace<6;
+  this.highlight=false;
+  if(this.grab&&palm){this.moveGrip(hand);if(Math.hypot(this.targetPitch-this.pitch,this.targetYaw-this.yaw)>.2)this.settle={pitch:this.targetPitch,yaw:this.targetYaw,remaining:.16};this.grab=null;}
+  if(this.settle&&!(observed&&hand.fist)){
+   const t=1-Math.exp(-dt*40);this.pitch=lerp(this.pitch,this.settle.pitch,t);this.yaw=lerp(this.yaw,this.settle.yaw,t);this.settle.remaining-=dt;
+   if(this.settle.remaining<=0){this.pitch=this.settle.pitch;this.yaw=this.settle.yaw;this.settle=null;}this.targetPitch=this.pitch;this.targetYaw=this.yaw;this.face=facingFace(this.pitch,this.yaw);this.grab=null;
+   return {pitch:this.pitch,yaw:this.yaw,dragging:false,face:this.face,selected:null,highlight:false,progress:0};
+  }
+  // Hover owns the face through brief classification, tracking and edge misses.
+  // Missing/ambiguous frames pause the clock; they can never commit a selection.
+  let paused=false;
+  if(this.dwell){
+   const drift=hand&&Math.hypot(hand.x-this.dwell.x,hand.y-this.dwell.y)>.10;
+   if(drift){this.dwell=null;this.committed=false;this.interruption=0;}
+   else if(!palm||!validFace){this.faceCandidate=null;this.faceTime=0;this.interruption+=dt;const grace=observed&&hand.fist?.12:.28;if(this.interruption<grace){paused=true;this.highlight=true;}else{this.dwell=null;this.committed=false;}}
+   else if(hitFace!==this.dwell.face){
+    this.interruption=0;if(this.faceCandidate!==hitFace){this.faceCandidate=hitFace;this.faceTime=0;}this.faceTime+=dt;
+    if(this.faceTime<.16){paused=true;this.highlight=true;}else{this.dwell=null;this.committed=false;this.faceCandidate=null;}
+   }else{this.interruption=0;this.faceCandidate=null;this.faceTime=0;}
+  }
+  if(paused){this.grab=null;}
+  else if(observed&&hand.fist){
+   this.dwell=null;this.committed=false;this.interruption=0;
    this.grab??={x:hand.x,y:hand.y,pitch:this.pitch,yaw:this.yaw,dx:0,dy:0,yawOffset:0};
-   const travel=value=>Math.sign(value)*Math.max(0,Math.abs(value)-.004);
-   const dx=travel(clamp(hand.x)-this.grab.x),dy=travel(clamp(hand.y)-this.grab.y),previousPitch=this.grab.pitch-this.grab.dy*CUBE_DRAG_GAIN.pitch;
-   this.targetPitch=this.grab.pitch-dy*CUBE_DRAG_GAIN.pitch;
-   // CSS applies yaw inside pitch. Beyond a quarter turn its visible horizontal
-   // direction reverses. Integrating each grip delta in the current hemisphere
-   // keeps a diagonal drag continuous instead of flipping the full origin offset.
-   const yawDirection=Math.cos(radians((previousPitch+this.targetPitch)/2))<0?-1:1;
-   this.grab.yawOffset+=(dx-this.grab.dx)*CUBE_DRAG_GAIN.yaw*yawDirection;this.targetYaw=this.grab.yaw+this.grab.yawOffset;
-   this.grab.dx=dx;this.grab.dy=dy;
+   this.settle=null;this.moveGrip(hand);
   }else{
    this.grab=null;
-   if(this.highlight){
-    this.face=hitFace;
-    if(!this.dwell||this.dwell.face!==hitFace||Math.hypot(hand.x-this.dwell.x,hand.y-this.dwell.y)>.045){this.dwell={face:hitFace,x:hand.x,y:hand.y,elapsed:0};this.committed=false;}
+   if(palm&&validFace){
+    this.highlight=true;this.face=hitFace;
+    if(!this.dwell){this.dwell={face:hitFace,x:hand.x,y:hand.y,elapsed:0};this.committed=false;this.interruption=0;}
     else this.dwell.elapsed+=dt;
-    if(!this.committed&&this.dwell.elapsed+1e-8>=CUBE_DWELL_SECONDS){selected=FACE_SCENES[hitFace];this.committed=true;}
-   }else{this.dwell=null;this.committed=false;}
+    if(!this.committed&&this.dwell.elapsed+1e-8>=CUBE_DWELL_SECONDS){selected=FACE_SCENES[this.dwell.face];this.committed=true;}
+   }
   }
+  if(this.dwell&&this.highlight)this.face=this.dwell.face;
   if(!this.highlight&&!this.grab&&(hand?observed:this.handId===null)){this.idleElapsed+=dt;const travel=dt*(hand?1:clamp(this.idleElapsed/.35)),previous=this.spin;this.spin+=travel;const tilt=(Math.sin(this.spin*.09)-Math.sin(previous*.09))*72;this.targetYaw+=travel*5;this.targetPitch+=tilt;this.yaw+=travel*5;this.pitch+=tilt;}else this.idleElapsed=0;
-  if(this.grab){const blend=1-Math.exp(-dt*12);this.pitch=lerp(this.pitch,this.targetPitch,blend);this.yaw=lerp(this.yaw,this.targetYaw,blend);}
-  else{this.targetPitch=this.pitch;this.targetYaw=this.yaw;}
+  if(this.grab){const blend=1-Math.exp(-dt*12);this.pitch=lerp(this.pitch,this.targetPitch,blend);this.yaw=lerp(this.yaw,this.targetYaw,blend);}else{this.targetPitch=this.pitch;this.targetYaw=this.yaw;}
   if(!this.highlight)this.face=facingFace(this.pitch,this.yaw);
   return {pitch:this.pitch,yaw:this.yaw,dragging:!!this.grab,face:this.face,selected,highlight:this.highlight,progress:clamp((this.dwell?.elapsed||0)/CUBE_DWELL_SECONDS)};
  }
