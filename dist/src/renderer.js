@@ -8,14 +8,14 @@ import {Condensation,glassContact,previewHand} from './glass-model.js?v=5.18.1';
 import {GlassSurface} from './glass-renderer.js?v=5.18.1';
 import {HeatHaze,thermalColor,heatSample} from './heat.js?v=5.18.1';
 import {framePose} from './controls.js?v=5.18.1';
-import {sceneWords} from './scene-copy.js?v=5.21.0';
-import {paintHuman,paintBreatheGuide} from './human-guide.js?v=5.21.0';
+import {sceneWords} from './scene-copy.js?v=5.22.0';
+import {paintHuman,paintBreatheGuide} from './human-guide.js?v=5.22.0';
 import {CameraAlignment} from './camera-alignment.js?v=5.18.1';
 import {HandAlignment} from './hand-alignment.js?v=5.18.1';
 import {ShelterShadow} from './shelter-shadow.js?v=5.18.1';
 import {SpaceSurface} from './space-surface.js?v=5.20.0';
 import {BreatheSurface} from './breathe-renderer.js?v=5.18.1';
-import {OfflineSurface} from './offline-renderer.js?v=5.21.0';
+import {OfflineSurface} from './offline-renderer.js?v=5.22.0';
 const FONT='"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto Sans KR","Noto Sans Arabic",sans-serif';
 export function demoPose(time,scene='space'){
  const p=framePose(scene),sway=Math.sin(time*.24)*.012;
@@ -43,7 +43,6 @@ export class Renderer{
  }
  project(point,c){
   const p=pointToScreen(point,c.g);
-  if(c.scene==='offline'&&c.state==='active'){this.offline(c);return;}
   if(c.scene==='space'&&c.state==='active'){
    const centre=c.pose[11]&&c.pose[12]?pointToScreen({x:(c.pose[11].x+c.pose[12].x)/2,y:.5},c.g).x:c.width/2;
    p.x=compressToRoom(p,centre,c.width,c.progress).x;
@@ -131,7 +130,7 @@ export class Renderer{
   const mobile=c.width<760,scale=mobile?Math.min(c.height*.56/850,c.width*.9/760):Math.min(c.height*.78/850,c.width*.57/760);
   paintHuman(this.ctx,c.scene,c.guideElapsed,{x:c.width*(mobile?.5:.69),y:c.height*(mobile?.13:.12),scale,color:['hold','thirst'].includes(c.scene)?'#111':'#fff'});
  }
- handPoints(c){return c.hands.map(hand=>({...hand,...pointToScreen(hand,c.g),landmarks:hand.landmarks?.map(p=>({...p,...pointToScreen(p,c.g)}))}));}
+ handPoints(c){return c.hands.map(hand=>({...hand,...pointToScreen(hand,c.g),depthScale:c.g.width,landmarks:hand.landmarks?.map(p=>({...p,...pointToScreen(p,c.g)}))}));}
  alignment(c){if(c.scene==='breathe')this.handAlignment.draw(this.ctx,c,this.handPoints(c));else this.cameraAlignment.draw(this.ctx,c);}
  breathe(c){this.air.draw(this.ctx,c,this.handPoints(c));}
  stats(scene,lang,metric,elapsed){const w=sceneWords[lang];

@@ -1,4 +1,4 @@
-import {offlineCopy} from './offline-copy.js?v=5.21.0';
+import {offlineCopy} from './offline-copy.js?v=5.22.0';
 export const poseInstructions={
  en:{shelter:'RAISE BOTH HANDS ABOVE YOUR HEAD.',hold:'OPEN BOTH ARMS AT SHOULDER HEIGHT.',space:'OPEN YOUR ARMS. LEAVE ROOM TO MOVE.',thirst:'SHOW BOTH OPEN PALMS IN FRONT OF YOU.',offline:'RAISE BOTH HANDS BESIDE YOUR HEAD.',vacant:'REACH OUT WITH BOTH ARMS.'},
  zh:{shelter:'將雙手舉到頭頂上方。',hold:'雙臂完整張開，與肩膀同高。',space:'張開雙臂，為移動保留空間。',thirst:'在身體前方，張開雙手手掌。',offline:'將雙手舉到頭部兩側。',vacant:'向兩側伸出雙臂。'},

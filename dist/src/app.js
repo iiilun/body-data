@@ -1,11 +1,11 @@
 import {dictionary,languages,locales} from './i18n.js?v=5.18.1';
 import {clamp,pointToScreen} from './math.js?v=5.18.1';
 import {DataService} from './data.js?v=5.18.1';
-import {Renderer,demoPose} from './renderer.js?v=5.21.0';
+import {Renderer,demoPose} from './renderer.js?v=5.22.0';
 import {BodyTracker} from './interaction.js?v=5.18.1';
 import {copy,icon,icons,experienceMetric,facts,displayYear} from './experience.js?v=5.18.1';
-import {Catalogue,words} from './catalogue.js?v=5.21.0';
-import {sceneWords} from './scene-copy.js?v=5.21.0';
+import {Catalogue,words} from './catalogue.js?v=5.22.0';
+import {sceneWords} from './scene-copy.js?v=5.22.0';
 import {previewHand} from './glass-model.js?v=5.18.1';
 import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=5.18.1';
 import {createTopicFace,faceLabel} from './cube-art.js?v=5.18.1';
@@ -15,7 +15,7 @@ import {UnfoldTransition,faceOrientation} from './unfold-transition.js?v=5.18.1'
 import {WorldClockView,worldClockCopy,WORLD_CLOCK_REFERENCE} from './world-clock.js?v=5.18.1';
 import {UnfoldView} from './unfold-view.js?v=5.18.1';
 import {menuCubeSize} from './arrival.js?v=5.18.1';
-import {poseInstructions,alignmentTitles,alignmentHints,handAlignmentTitles,handAlignmentHints} from './onboarding-copy.js?v=5.21.0';
+import {poseInstructions,alignmentTitles,alignmentHints,handAlignmentTitles,handAlignmentHints} from './onboarding-copy.js?v=5.22.0';
 import {breatheHandMatch} from './hand-alignment.js?v=5.18.1';
 import {freshPersonMask} from './camera-alignment.js?v=5.18.1';
 import {DwellTargets} from './gesture-targets.js?v=5.18.1';
@@ -29,9 +29,9 @@ import {OPENING_FACTS,openingFacts,openingOverview} from './prologue-facts.js?v=
 import {prologueCopy} from './prologue-copy.js?v=5.18.1';
 import {startCameraStream} from './camera-stream.js?v=5.18.1';
 import {VisionBoot} from './vision-boot.js?v=5.18.1';
-import {transmissionMatch} from './offline-model.js?v=5.21.0';
+import {transmissionMatch,transmissionPreview} from './offline-model.js?v=5.22.0';
 import {ChapterView} from './chapter-view.js?v=5.18.1';
-import {chapterCopy,resolveChapterFacts} from './chapter-copy.js?v=5.18.1';
+import {chapterCopy,resolveChapterFacts} from './chapter-copy.js?v=5.22.0';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),topics=['shelter','hold','space','thirst','offline','breathe'],requestedScene=params.get('scene')==='vacant'?'breathe':params.get('scene');
 const data=new DataService(),catalogue=new Catalogue(),renderer=new Renderer($('stage'));
 const ui={state:'arrival',entranceComplete:false,previewRequested:params.get('demo')==='1',scene:'',language:languages[params.get('lang')]?params.get('lang'):'en',demo:false,tracker:new BodyTracker(),cube:new GestureCube(),gate:new PoseGate(),pose:[],hands:[],mask:null,worker:null,stream:null,busy:false,visionReady:false,session:0,time:0,elapsed:0,guideElapsed:0,lastFrame:performance.now(),lastInference:0,lastVideoTime:-1,inferenceMs:0,frameErrors:0,modelProgress:0,booting:false,errorType:null,metric:null,cards:[],mouse:null,pointerFist:false,dragging:false,gestureSeen:false,observer:{shelter:0,hold:0,space:0,thirst:0,offline:0,breathe:0},alignment:null,exitHold:0,loaded:false,statsKey:'',resultReason:'time'};
@@ -219,7 +219,7 @@ function tick(now){
   if(ui.scene==='offline'){
    const g=renderer.geometry(4/3),screenCentre=ui.mouse?clamp(ui.mouse.x/innerWidth,.15,.85):.5+Math.sin(ui.time*.42)*.29,cx=1-screenCentre,cy=ui.mouse?clamp((ui.mouse.y-g.y)/g.height,.28,.70):.40+Math.sin(ui.time*.7)*.035,centre=(ui.pose[11].x+ui.pose[12].x)/2;
    for(const p of ui.pose)p.x+=cx-centre;
-   ui.hands=[cx-.11,cx+.11].map((x,i)=>{const h=previewHand(x,cy,.055,i?-1:1),dx=x-h.x,dy=cy-h.y;return {...h,x,y:cy,landmarks:h.landmarks.map(p=>({...p,x:p.x+dx,y:p.y+dy})),id:'offline-preview'+i,observed:true,open:ui.pointerFist?0:1,fist:ui.pointerFist};});
+   ui.hands=[cx-.11,cx+.11].map((x,i)=>{const h=previewHand(x,cy,.055,i?-1:1),dx=x-h.x,dy=cy-h.y;return {...h,x,y:cy,landmarks:transmissionPreview(h.landmarks.map(p=>({...p,x:p.x+dx,y:p.y+dy})),{x,y:cy},i?-1:1,ui.pointerFist),id:'offline-preview'+i,observed:true,open:ui.pointerFist?0:1,fist:ui.pointerFist};});
    for(let i=0;i<2;i++){ui.pose[15+i]={...ui.hands[i].landmarks[0],visibility:1};const shoulder=ui.pose[11+i],wrist=ui.pose[15+i];ui.pose[13+i]={x:(shoulder.x+wrist.x)/2,y:Math.max(shoulder.y,wrist.y)+.10,visibility:1};}
   }
   if(ui.scene==='breathe'){
