@@ -1,5 +1,6 @@
-import {BrandEntrance} from './brand-entry.js?v=6.0.0';
-import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,ease} from './arrival.js?v=6.0.0';
+import {brandHandoffFrame,brandEntrySize} from './brand-motion.js?v=6.1.0';
+import {BrandEntrance} from './brand-entry.js?v=6.1.0';
+import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,ease} from './arrival.js?v=6.1.0';
 import {createLanguageFace} from './language-face.js?v=6.0.0';
 import {FACE_SCENES} from './controls.js?v=6.0.0';
 
@@ -62,22 +63,23 @@ export class ArrivalView{
  }
  paintData(){
   const phase=this.sequence.phase,p=this.sequence.progress,time=phase==='data'?this.sequence.elapsed:this.sequence.durations.data+this.sequence.elapsed;
-  this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);this.brandEntrance.update(time,{visible:['data','opening'].includes(phase),opacity:phase==='opening'?1-ease(p/.8):1,reducedMotion:this.sequence.reducedMotion,width:this.width,height:this.height});
+  this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);this.brandEntrance.update(time,{visible:['data','opening'].includes(phase),handoff:phase==='opening'?{progress:p,target:floatingCube(this.layout[0],0,this.time,this.sequence.reducedMotion)}:null,reducedMotion:this.sequence.reducedMotion,width:this.width,height:this.height});
  }
 
  tick(dt){
   this.time+=dt;
   const completed=this.sequence.advance(dt),phase=this.sequence.phase,p=this.sequence.progress;
   this.root.dataset.phase=phase;
-  const reveal=phase==='data'?0:phase==='opening'?ease((p-.26)/.74):1;
+  const reveal=phase==='data'?0:phase==='opening'?ease((p-.25)/.75):1;
   if(phase==='merging'&&p>.58&&!this.changed){this.changed=true;this.fitSelected();this.nodes[this.selectedIndex].button.lang=document.documentElement.lang;}
   this.frames=this.layout.map((base,i)=>{
    const node=this.nodes[i],floating=node.frozen||floatingCube(base,i,this.time,this.sequence.reducedMotion);
    const frame=phase==='merging'||phase==='ready'?mergeCube(this.origins[i],this.origins[this.selectedIndex],i,this.selectedIndex,phase==='ready'?1:p,this.width,this.height):{...floating,opacity:reveal};
+   if(phase==='opening'){const spread=ease((p-.18-i*.022)/(.82-i*.022));frame.opacity=i===0?ease((p-.48)/.48):spread;frame.x=this.width/2+(floating.x-this.width/2)*spread;frame.y=this.height/2+(floating.y-this.height/2)*spread;frame.size=floating.size*(.72+.28*spread);frame.pitch=floating.pitch*spread;frame.yaw=floating.yaw*spread;frame.roll=floating.roll*spread;if(i===0){const shared=brandHandoffFrame(p,{width:this.width,height:this.height,size:brandEntrySize(this.width,this.height),target:floating,reducedMotion:this.sequence.reducedMotion});Object.assign(frame,shared,{yaw:shared.yaw+90,opacity:1-shared.opacity});}}
    const scale=frame.size/base.size;
    node.button.style.left=frame.x+'px';node.button.style.top=frame.y+'px';node.button.style.width=base.size*1.65+'px';node.button.style.height=base.size*1.75+'px';node.button.style.setProperty('--caption-offset',base.size*.92+'px');
    node.scene.style.setProperty('--language-size',base.size+'px');node.scene.style.perspective=1200/scale+'px';node.scene.style.transform=`translate(-50%,-50%) scale(${scale})`;
-   node.cube.style.transform=`rotateZ(${frame.roll}deg) rotateX(${frame.pitch}deg) rotateY(${frame.yaw}deg)`;
+   node.cube.style.transform=`translateZ(${(frame.depth||0)/scale}px) rotateZ(${frame.roll}deg) rotateX(${frame.pitch}deg) rotateY(${frame.yaw}deg)`;
    node.button.style.opacity=frame.opacity;node.button.style.zIndex=phase==='merging'&&i===this.selectedIndex?'3':'1';
    node.button.disabled=!this.loaded||phase!=='languages'||!this.inputReady;node.button.tabIndex=phase==='languages'&&this.inputReady?0:-1;
    return frame;

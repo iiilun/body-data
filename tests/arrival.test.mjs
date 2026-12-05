@@ -4,8 +4,8 @@ import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCub
 
 test('entry reveals languages after the felt logo and never advances without a selection',()=>{
  const sequence=new ArrivalSequence();assert.equal(sequence.phase,'data');assert.equal(sequence.select('zh'),false);
- assert.equal(sequence.advance(4.8),null);assert.equal(sequence.phase,'opening');assert.equal(sequence.select('zh'),false);
- sequence.advance(.9);assert.equal(sequence.phase,'languages');assert.equal(sequence.advance(600),null);assert.equal(sequence.phase,'languages');
+ assert.equal(sequence.advance(3.65),null);assert.equal(sequence.phase,'opening');assert.equal(sequence.select('zh'),false);
+ sequence.advance(1.05);assert.equal(sequence.phase,'languages');assert.equal(sequence.advance(600),null);assert.equal(sequence.phase,'languages');
 });
 test('menu handoff is delivered only after the selected language has finished merging, once',()=>{
  for(const {id}of LANGUAGE_CUBES){

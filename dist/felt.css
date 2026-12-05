@@ -28,8 +28,8 @@ body[data-theme="menu"] .prologue-continue.gesture-cube-button{color:var(--felt-
 body[data-theme="menu"] .story-skip{color:var(--felt-ink)}.prologue-progress{background:#e4dfdb}
 .prologue-brand{display:none}.about-mark{position:absolute;width:clamp(170px,23vw,310px);height:auto;left:10%;top:50%;transform:translateY(-50%);color:var(--felt-ink)}
 .prologue-story{width:min(52vw,820px);margin-left:34vw;font-weight:500}.prologue-story-text,.prologue-story-sizer{line-height:1.35}
-.brand-entry{position:absolute;inset:0;z-index:3;perspective:1200px;color:var(--felt-ink);pointer-events:none}
-.brand-entry-rig{position:absolute;left:50%;top:50%;width:var(--brand-entry-size);height:var(--brand-entry-size);transform-style:preserve-3d;will-change:transform}
+.brand-entry{position:absolute;inset:0;z-index:3;perspective:1200px;color:var(--felt-ink);pointer-events:none;contain:layout style}
+.brand-entry-rig{position:absolute;left:50%;top:50%;width:var(--brand-entry-size);height:var(--brand-entry-size);transform-style:preserve-3d;will-change:transform;transform-origin:50% 50%}
 .brand-entry-face{position:absolute;inset:0;background:#fff;backface-visibility:hidden;transform-style:preserve-3d}
 .brand-entry-face svg{display:block;width:100%;height:100%}
 .brand-entry-front{transform:translateZ(calc(var(--brand-entry-size)/2))}.brand-entry-right{transform:rotateY(90deg) translateZ(calc(var(--brand-entry-size)/2))}.brand-entry-left{transform:rotateY(-90deg) translateZ(calc(var(--brand-entry-size)/2))}.brand-entry-back{transform:rotateY(180deg) translateZ(calc(var(--brand-entry-size)/2))}.brand-entry-top{transform:rotateX(90deg) translateZ(calc(var(--brand-entry-size)/2))}.brand-entry-bottom{transform:rotateX(-90deg) translateZ(calc(var(--brand-entry-size)/2))}
