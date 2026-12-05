@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {FACE_SCENES} from '../dist/src/controls.js';
+import {FACE_SCENES,INTERACTIVE_SCENES} from '../dist/src/controls.js';
 import {Catalogue,words,scopeName} from '../dist/src/catalogue.js';
 import {sceneWords} from '../dist/src/scene-copy.js';
 import {Renderer} from '../dist/src/renderer.js';
@@ -12,7 +12,7 @@ const source=JSON.parse(await readFile(new URL('../dist/assets/global-facts.json
 
 test('every scene offers 8–12 meaningful global observations in every language with identical geography',()=>{
  const cat=new Catalogue();cat.global=source.cards;assert.equal(cat.global.length,60);assert.equal(new Set(cat.global.map(c=>c.id)).size,60);
- for(const scene of FACE_SCENES){const baseline=cat.cards(scene,'en');assert.ok(baseline.length>=8&&baseline.length<=12,scene);assert.ok(baseline.every(c=>c.scopeCode==='World'));assert.ok(baseline.some(c=>/UN|ILO|WMO|ITU|WHO|UNICEF/i.test(c.source)));
+ for(const scene of INTERACTIVE_SCENES){const baseline=cat.cards(scene,'en');assert.ok(baseline.length>=8&&baseline.length<=12,scene);assert.ok(baseline.every(c=>c.scopeCode==='World'));assert.ok(baseline.some(c=>/UN|ILO|WMO|ITU|WHO|UNICEF/i.test(c.source)));
   for(const lang of Object.keys(words)){const cards=cat.cards(scene,lang);assert.deepEqual(cards.map(c=>[c.id,c.rawValue,c.scopeCode,c.year]),baseline.map(c=>[c.id,c.rawValue,c.scopeCode,c.year]));assert.equal(cat.primary(scene,lang).scope,lang==='en'?'WORLD':({zh:'全球',es:'MUNDO',fr:'MONDE',ja:'世界',ko:'전 세계',ar:'العالم'})[lang]);for(const c of cards){assert.ok(c.label);assert.match(c.url,/^https:\/\//);assert.ok(c.year);assert.ok(Number.isFinite(c.rawValue));assert.ok(c.scope);}}
  }
 });

@@ -1,4 +1,5 @@
-import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.18.1';
+import {createFeltMark} from './felt-brand.js?v=6.0.0';
+import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=6.0.0';
 import {ChapterSprites} from './chapter-view.js?v=5.18.1';
 
 const NS='http://www.w3.org/2000/svg',sides=['front','back','right','left','top','bottom'];
@@ -26,7 +27,7 @@ export function prologueCellPlacement(sprites,{numberHeight,gap,labelHeight}){
 export class PrologueView{
  constructor(root){
   this.root=root;this.doc=root.ownerDocument;root.classList.add('prologue');root.dataset.phase='idle';this.key=null;
-  this.brand=node(this.doc,'p','prologue-brand');this.brand.textContent='BODY / DATA';
+  this.brand=node(this.doc,'p','prologue-brand');this.brand.textContent='felt';
   this.content=node(this.doc,'div','prologue-content');this.fact=node(this.doc,'div','prologue-fact');
   this.grid=node(this.doc,'canvas','prologue-grid');this.grid.setAttribute('aria-hidden','true');this.gridContext=this.grid.getContext('2d',{alpha:false});this.gridCache=new Map();this.rasterizer=new ChapterSprites(this.doc);
   this.value=node(this.doc,'div','prologue-value');this.value.dir='auto';this.label=node(this.doc,'p','prologue-label');
@@ -34,7 +35,7 @@ export class PrologueView{
   this.story=node(this.doc,'div','prologue-story');this.sizer=node(this.doc,'p','prologue-story-sizer');this.sizer.setAttribute('aria-hidden','true');
   this.typed=node(this.doc,'p','prologue-story-text');this.typed.setAttribute('aria-hidden','true');this.readable=node(this.doc,'p','prologue-readable');this.readable.setAttribute('aria-live','polite');this.readable.setAttribute('aria-atomic','true');this.story.append(this.sizer,this.typed,this.readable);this.content.append(this.fact,this.story);
   this.continueButton=this.makeContinue();this.progress=node(this.doc,'div','prologue-progress');this.progress.setAttribute('aria-hidden','true');this.meter=node(this.doc,'i');this.progress.append(this.meter);
-  root.replaceChildren(this.brand,this.content,this.continueButton,this.progress);
+  this.aboutMark=createFeltMark('display',{document:this.doc});this.aboutMark.classList.add('about-mark');root.replaceChildren(this.brand,this.aboutMark,this.content,this.continueButton,this.progress);
   this.measure=this.doc.createElement('canvas').getContext('2d');
   this.onResize=()=>{this.clearGrid();this.fitValue();this.fitStory();};this.doc.defaultView?.addEventListener('resize',this.onResize);this.doc.fonts?.addEventListener?.('loadingdone',this.onResize);
  }
@@ -52,7 +53,7 @@ export class PrologueView{
   const language=prologueLanguage(snapshot.language),copy=prologueCopy[language],phase=snapshot.phase;this.language=language;this.lastSnapshot=snapshot;
   this.root.lang=PROLOGUE_LOCALES[language];this.root.dir=snapshot.rtl?'rtl':'ltr';this.root.dataset.phase=phase;this.root.dataset.reducedMotion=String(!!snapshot.reducedMotion);this.root.setAttribute('aria-label',copy.title);
   this.continueButton.setAttribute('aria-label',copy.continue);this.continueButton.hidden=!snapshot.ready;
-  this.fact.hidden=phase!=='fact';this.story.hidden=!['story','ready'].includes(phase);this.brand.hidden=phase==='fact';this.content.style.opacity=String(snapshot.opacity??1);this.meter.style.width=Math.max(0,Math.min(1,snapshot.progress||0))*100+'%';this.progress.style.opacity=String(phase==='fact'?snapshot.gridOpacity??1:1);
+  this.aboutMark.hidden=phase==='fact';this.fact.hidden=phase!=='fact';this.story.hidden=!['story','ready'].includes(phase);this.brand.hidden=phase==='fact';this.content.style.opacity=String(snapshot.opacity??1);this.meter.style.width=Math.max(0,Math.min(1,snapshot.progress||0))*100+'%';this.progress.style.opacity=String(phase==='fact'?snapshot.gridOpacity??1:1);
   this.label.style.opacity=this.citation.style.opacity=String(snapshot.captionOpacity??1);this.root.dataset.gridCount=String(snapshot.gridCount||1);
   if(this.key!==snapshot.phaseKey){
    this.key=snapshot.phaseKey;

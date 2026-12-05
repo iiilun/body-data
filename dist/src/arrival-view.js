@@ -1,16 +1,14 @@
-import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,ease} from './arrival.js?v=5.18.1';
-import {createLanguageFace} from './language-face.js?v=5.18.1';
-import {FACE_SCENES} from './controls.js?v=5.18.1';
-import {DataFlow} from './spatial-type.js?v=5.18.1';
+import {BrandEntrance} from './brand-entry.js?v=6.0.0';
+import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,ease} from './arrival.js?v=6.0.0';
+import {createLanguageFace} from './language-face.js?v=6.0.0';
+import {FACE_SCENES} from './controls.js?v=6.0.0';
 
 const sides=['front','back','right','left','top','bottom'];
-const fontStack='"Helvetica Neue",Helvetica,Arial,sans-serif';
 export class ArrivalView{
  constructor(root,{onSelect,menuFace}){
   this.root=root;this.canvas=root.querySelector('canvas');this.ctx=this.canvas.getContext('2d');
   this.sequence=new ArrivalSequence({reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
-  this.flow=new DataFlow();this.layer=document.createElement('canvas');this.layerCtx=this.layer.getContext('2d');
-  this.onSelect=onSelect;this.menuFace=menuFace;this.time=0;this.loaded=false;this.inputReady=false;this.frames=[];this.nodes=[];
+  this.brandEntrance=new BrandEntrance(root);this.onSelect=onSelect;this.menuFace=menuFace;this.time=0;this.loaded=false;this.inputReady=false;this.frames=[];this.nodes=[];
   const constellation=root.querySelector('.language-constellation');
   this.guidance=document.createElement('p');this.guidance.className='language-guidance';this.guidance.textContent=LANGUAGE_HINTS.en;this.guidance.lang='en';root.append(this.guidance);
   for(const [i,language]of LANGUAGE_CUBES.entries()){
@@ -27,8 +25,7 @@ export class ArrivalView{
  resize(){
   this.width=innerWidth;this.height=innerHeight;this.ratio=Math.min(devicePixelRatio||1,2);
   this.canvas.width=Math.round(this.width*this.ratio);this.canvas.height=Math.round(this.height*this.ratio);
-  this.layer.width=this.canvas.width;this.layer.height=this.canvas.height;this.layout=languageLayout(this.width,this.height);
-  this.flow.key='';this.flow.atlases.clear();
+  this.layout=languageLayout(this.width,this.height);
   for(const node of this.nodes){node.frozen=null;this.fit(node);}
   if(this.sequence.phase==='merging'){
    // Continue the same transaction using positions in the resized coordinate space.
@@ -37,7 +34,7 @@ export class ArrivalView{
   }
   this.previousWidth=this.width;this.previousHeight=this.height;
  }
- load(cards){this.cards=cards;this.loaded=true;this.sequence.reset();}
+ load(cards){this.cards=cards;this.loaded=true;}
  setInputReady(ready){this.inputReady=!!ready;this.root.dataset.inputReady=String(this.inputReady);}
  getTargets(){if(!this.loaded||!this.inputReady||this.sequence.phase!=='languages')return [];return this.nodes.map(node=>({id:'language:'+node.language.id,grab:true,...bounds(node.button)}));}
  setHover(targetId){
@@ -64,27 +61,13 @@ export class ArrivalView{
   node.button.blur();this.onSelect(node.language.id);return true;
  }
  paintData(){
-  const ctx=this.ctx,w=this.width,h=this.height,sequence=this.sequence;
-  ctx.setTransform(this.ratio,0,0,this.ratio,0,0);ctx.clearRect(0,0,w,h);
-  if(!this.cards?.length||!['data','opening'].includes(sequence.phase))return;
-  const p=sequence.phase==='data'?0:sequence.phase==='opening'?sequence.progress:1;
-  // Each row parts at a slightly different point, like a typographic curtain.
-  const font=Math.max(30,Math.min(68,h*.068)),layer=this.layerCtx;
-  layer.setTransform(this.ratio,0,0,this.ratio,0,0);layer.clearRect(0,0,w,h);layer.font=`300 ${font}px ${fontStack}`;
-  this.flow.draw(layer,{width:w,height:h+font*2,font,cards:this.cards,time:this.time,alpha:1,speed:this.sequence.reducedMotion?0:31});
-  const row=font*.98,mergeFade=sequence.phase==='merging'?1-ease(sequence.progress/.5):1;
-  ctx.globalAlpha=mergeFade;
-  for(let y=0,index=0;y<h;y+=row,index++){
-   const stagger=(index%5)*.035,spread=ease((p-stagger)/(1-stagger));
-   const split=w*(.47+Math.sin(index*1.77)*.045),offset=spread*(w*.62+index%3*24);
-   ctx.drawImage(this.layer,0,y*this.ratio,split*this.ratio,row*this.ratio,-offset,y,split,row);
-   ctx.drawImage(this.layer,split*this.ratio,y*this.ratio,(w-split)*this.ratio,row*this.ratio,split+offset,y,w-split,row);
-  }
-  ctx.globalAlpha=1;
+  const phase=this.sequence.phase,p=this.sequence.progress,time=phase==='data'?this.sequence.elapsed:this.sequence.durations.data+this.sequence.elapsed;
+  this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);this.brandEntrance.update(time,{visible:['data','opening'].includes(phase),opacity:phase==='opening'?1-ease(p/.8):1,reducedMotion:this.sequence.reducedMotion,width:this.width,height:this.height});
  }
+
  tick(dt){
   this.time+=dt;
-  const completed=this.loaded?this.sequence.advance(dt):null,phase=this.sequence.phase,p=this.sequence.progress;
+  const completed=this.sequence.advance(dt),phase=this.sequence.phase,p=this.sequence.progress;
   this.root.dataset.phase=phase;
   const reveal=phase==='data'?0:phase==='opening'?ease((p-.26)/.74):1;
   if(phase==='merging'&&p>.58&&!this.changed){this.changed=true;this.fitSelected();this.nodes[this.selectedIndex].button.lang=document.documentElement.lang;}
@@ -96,7 +79,7 @@ export class ArrivalView{
    node.scene.style.setProperty('--language-size',base.size+'px');node.scene.style.perspective=1200/scale+'px';node.scene.style.transform=`translate(-50%,-50%) scale(${scale})`;
    node.cube.style.transform=`rotateZ(${frame.roll}deg) rotateX(${frame.pitch}deg) rotateY(${frame.yaw}deg)`;
    node.button.style.opacity=frame.opacity;node.button.style.zIndex=phase==='merging'&&i===this.selectedIndex?'3':'1';
-   node.button.disabled=phase!=='languages'||!this.inputReady;node.button.tabIndex=phase==='languages'&&this.inputReady?0:-1;
+   node.button.disabled=!this.loaded||phase!=='languages'||!this.inputReady;node.button.tabIndex=phase==='languages'&&this.inputReady?0:-1;
    return frame;
   });
   this.paintData();return completed;

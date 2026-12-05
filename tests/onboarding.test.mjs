@@ -5,7 +5,7 @@ import {maskContours,strokeContours} from '../dist/src/person-contour.js';
 import {alignmentStyle,freshPersonMask,CameraAlignment} from '../dist/src/camera-alignment.js';
 import {humanPose,GUIDE_SECONDS} from '../dist/src/human-guide.js';
 import {poseInstructions,alignmentTitles} from '../dist/src/onboarding-copy.js';
-import {FACE_SCENES} from '../dist/src/controls.js';
+import {FACE_SCENES,INTERACTIVE_SCENES} from '../dist/src/controls.js';
 
 test('marching contours trace a real mask rather than a skeleton or a bounding box',()=>{
  const w=40,h=40,mask=new Uint8Array(w*h);for(let y=8;y<36;y++)for(let x=14;x<26;x++)mask[y*w+x]=1;for(let y=15;y<20;y++)for(let x=2;x<38;x++)mask[y*w+x]=1;
@@ -26,10 +26,10 @@ test('raw camera still draws its background even before a person is detected',()
  assert.deepEqual(fills.slice(-2),[{rect:[0,0,1080,720],mode:'saturation',fill:'#000'},{rect:[0,0,1080,720],mode:'source-over',fill:'rgba(0,0,0,.48)'}]);
 });
 test('the five body demonstrations have plausible connected arm proportions and clear prescribed motions',()=>{
- assert.equal(GUIDE_SECONDS,6);for(const scene of FACE_SCENES.filter(s=>s!=='breathe')){const p=humanPose(scene,0);for(const side of ['left','right']){const a=p[side+'Shoulder'],b=p[side+'Elbow'],c=p[side+'Wrist'];const upper=Math.hypot(a.x-b.x,a.y-b.y),fore=Math.hypot(b.x-c.x,b.y-c.y);assert.ok(upper>90&&upper<145,scene);assert.ok(fore>75&&fore<150,scene);}}
+ assert.equal(GUIDE_SECONDS,6);for(const scene of INTERACTIVE_SCENES.filter(s=>s!=='breathe')){const p=humanPose(scene,0);for(const side of ['left','right']){const a=p[side+'Shoulder'],b=p[side+'Elbow'],c=p[side+'Wrist'];const upper=Math.hypot(a.x-b.x,a.y-b.y),fore=Math.hypot(b.x-c.x,b.y-c.y);assert.ok(upper>90&&upper<145,scene);assert.ok(fore>75&&fore<150,scene);}}
  const shade=humanPose('shelter');assert.ok(shade.leftWrist.y<shade.head.y&&shade.rightWrist.y<shade.head.y);const hold=humanPose('hold');assert.ok(Math.abs(hold.leftWrist.y-hold.leftShoulder.y)<20);assert.ok(Math.abs(hold.rightWrist.x-hold.leftWrist.x)>550);
 });
-test('each language explains the six scene gestures and the body camera-alignment page',()=>{for(const lang of ['en','zh','es','fr','ja','ko','ar']){assert.ok(alignmentTitles[lang]);for(const scene of FACE_SCENES)assert.ok(poseInstructions[lang][scene].length>5);}});
+test('each language explains the six scene gestures and the body camera-alignment page',()=>{for(const lang of ['en','zh','es','fr','ja','ko','ar']){assert.ok(alignmentTitles[lang]);for(const scene of INTERACTIVE_SCENES)assert.ok(poseInstructions[lang][scene].length>5);}});
 
 test('bent HOLD elbows and a one-handed shelter do not pass the physical pose gate',async()=>{
  const {framePose,poseMatch}=await import('../dist/src/controls.js');const hold=framePose('hold');hold[13]={x:.1,y:.7,visibility:1};assert.equal(poseMatch('hold',hold).ready,false);const shade=framePose('shelter');shade[16].y=.7;assert.equal(poseMatch('shelter',shade).ready,false);

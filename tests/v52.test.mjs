@@ -53,7 +53,7 @@ test('large hand motion restarts dwell while small tracking jitter preserves it'
  assert.equal(cube.update(1/60,[{...palm,x:.64}],0).progress,0);
 });
 test('reference symbols cover all six faces and long translated labels fit inside the frame',()=>{
- for(const scene of FACE_SCENES)assert.ok(TOPIC_PATHS[scene],scene);assert.ok(TOPIC_PATHS.vacant,'archived vacancy icon remains available');assert.equal(FACE_STROKE,8);assert.equal(faceLabel('shelter','en','SHELTER'),'SHELTERS');assert.equal(faceLabel('shelter','zh','遮蔽'),'遮蔽');
+ for(const scene of FACE_SCENES.filter(s=>s!=='about'))assert.ok(TOPIC_PATHS[scene],scene);assert.ok(TOPIC_PATHS.vacant,'archived vacancy icon remains available');assert.equal(FACE_STROKE,20);assert.equal(faceLabel('shelter','en','SHELTER'),'SHELTERS');assert.equal(faceLabel('shelter','zh','遮蔽'),'遮蔽');
  for(const [lang,name]of Object.entries({en:'SHELTERS',zh:'遮蔽',es:'INCOMUNICACIÓN',fr:'DÉCONNEXION',ja:'住まい',ko:'피난처',ar:'مأوى'})){
   const measure=(text,font)=>[...text].length*font*.6,size=fitFaceLabel(name,measure);assert.ok(size>0&&size<=72);assert.ok(measure(name,size)<=432+1e-8);assert.ok(menuCopy[lang].dwell);
  }

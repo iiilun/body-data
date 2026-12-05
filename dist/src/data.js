@@ -14,7 +14,7 @@ export class DataService{
     const response=await fetch('./assets/data.json');
     if(!response.ok)throw new Error(`Data snapshot: ${response.status}`);
     this.snapshot=await response.json();
-    try{this.live=JSON.parse(localStorage.getItem('body-data-carbon-v1')||'null');}catch{}
+    try{this.live=JSON.parse(localStorage.getItem('felt-carbon-v1')||'null');}catch{}
     this.refresh().catch(error=>{this.liveError=String(error.message)});
     return this.snapshot;
   }
@@ -38,7 +38,7 @@ export class DataService{
         if(result&&result.coverageCount>=(previous.coverageCount||1))live.scopes[scope]=result;
       }
       this.live=live;
-      try{localStorage.setItem('body-data-carbon-v1',JSON.stringify(live))}catch{}
+      try{localStorage.setItem('felt-carbon-v1',JSON.stringify(live))}catch{}
       return live;
     }finally{clearTimeout(timeout)}
   }

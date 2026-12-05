@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-import {GestureCube,facingFace,FACE_SCENES,PoseGate,poseMatch,framePose} from '../dist/src/controls.js';
+import {GestureCube,facingFace,FACE_SCENES,INTERACTIVE_SCENES,PoseGate,poseMatch,framePose} from '../dist/src/controls.js';
 import {RigidCare,PixelMelt} from '../dist/src/rigid-physics.js';
 import {SilhouetteType} from '../dist/src/spatial-type.js';
 import {Catalogue,words} from '../dist/src/catalogue.js';
@@ -16,7 +16,7 @@ const config={width:800,height:600,interval:1e9,cards:[],measure:()=>({width:120
 const step=(sim,seconds,supports=[support])=>{for(let i=0;i<seconds*120;i++)sim.update(1/120,supports,config)};
 test('all six actual cube normals identify the front-facing scene',()=>{for(const [x,y,id]of [[0,0,0],[0,180,1],[0,-90,2],[0,90,3],[-90,0,4],[90,0,5]])assert.equal(facingFace(x,y),id);assert.equal(new Set(FACE_SCENES).size,6);});
 test('a fist without an open-hand target or after tracking loss cannot select',()=>{const cube=new GestureCube();for(let i=0;i<120;i++)assert.equal(cube.update(1/60,[{id:'a',x:.5,y:.5,open:0,fist:true}],0).selected,null);cube.update(.02,[{id:'a',x:.5,y:.5,open:1}],0);cube.update(.04,[{id:'a',x:.5,y:.5,open:0,fist:true}],0);assert.equal(cube.update(.2,[]).progress,0);});
-test('the five body pose frames pass their corresponding readiness rule',()=>{for(const scene of FACE_SCENES.filter(s=>s!=='breathe'))assert.equal(poseMatch(scene,framePose(scene)).ready,true,scene);});
+test('the five body pose frames pass their corresponding readiness rule',()=>{for(const scene of INTERACTIVE_SCENES.filter(s=>s!=='breathe'))assert.equal(poseMatch(scene,framePose(scene)).ready,true,scene);});
 test('HOLD requires visible extended arms and cannot start with hidden or low wrists',()=>{const p=framePose('hold');p[15].y=.9;assert.equal(poseMatch('hold',p).ready,false);p[15].y=.43;p[16].visibility=0;assert.equal(poseMatch('hold',p).ready,false);});
 test('countdown requires three continuous seconds and resets after pose loss',()=>{const gate=new PoseGate();for(let i=0;i<120;i++)gate.update(1/60,{ready:true});assert.equal(gate.done,false);for(let i=0;i<30;i++)gate.update(1/60,{ready:false});assert.equal(gate.elapsed,0);for(let i=0;i<182;i++)gate.update(1/60,{ready:true});assert.equal(gate.done,true);});
 test('camera projection covers every viewport edge with finer square mosaic units',()=>{for(const [w,h,aspect]of [[1440,900,16/9],[827,793,4/3],[1920,1080,4/3]]){const g=artworkGeometry(w,h,aspect);assert.ok(g.x<=0&&g.y<=0&&g.x+g.width>=w&&g.y+g.height>=h);assert.equal(g.block,g.width/MOSAIC_COLUMNS);}assert.equal(MOSAIC_COLUMNS,48);});

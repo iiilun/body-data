@@ -2,24 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,menuCubeSize} from '../dist/src/arrival.js';
 
-test('entry reveals languages after the data wall and never advances without a selection',()=>{
+test('entry reveals languages after the felt logo and never advances without a selection',()=>{
  const sequence=new ArrivalSequence();assert.equal(sequence.phase,'data');assert.equal(sequence.select('zh'),false);
- assert.equal(sequence.advance(1.35),null);assert.equal(sequence.phase,'opening');assert.equal(sequence.select('zh'),false);
- sequence.advance(1.9);assert.equal(sequence.phase,'languages');assert.equal(sequence.advance(600),null);assert.equal(sequence.phase,'languages');
+ assert.equal(sequence.advance(4.8),null);assert.equal(sequence.phase,'opening');assert.equal(sequence.select('zh'),false);
+ sequence.advance(.9);assert.equal(sequence.phase,'languages');assert.equal(sequence.advance(600),null);assert.equal(sequence.phase,'languages');
 });
 test('menu handoff is delivered only after the selected language has finished merging, once',()=>{
  for(const {id}of LANGUAGE_CUBES){
-  const sequence=new ArrivalSequence();sequence.advance(4);assert.equal(sequence.select(id),true);assert.equal(sequence.select('en'),false);
+  const sequence=new ArrivalSequence();sequence.advance(6);assert.equal(sequence.select(id),true);assert.equal(sequence.select('en'),false);
   assert.equal(sequence.advance(2.64),null);assert.equal(sequence.phase,'merging');assert.equal(sequence.advance(.011),id);
   assert.equal(sequence.phase,'ready');assert.equal(sequence.advance(10),null);assert.equal(sequence.select('zh'),false);
  }
 });
 test('back cancels a pending handoff and allows a different language transaction',()=>{
- const sequence=new ArrivalSequence();sequence.advance(4);sequence.select('zh');sequence.advance(1.8);sequence.reset({languagesOnly:true});
+ const sequence=new ArrivalSequence();sequence.advance(6);sequence.select('zh');sequence.advance(1.8);sequence.reset({languagesOnly:true});
  assert.equal(sequence.advance(20),null);assert.equal(sequence.phase,'languages');sequence.select('ja');assert.equal(sequence.advance(2.66),'ja');
 });
 test('invalid languages and inactive frame deltas cannot advance a handoff',()=>{
- const sequence=new ArrivalSequence();sequence.advance(4);assert.equal(sequence.select('xx'),false);sequence.select('fr');
+ const sequence=new ArrivalSequence();sequence.advance(6);assert.equal(sequence.select('xx'),false);sequence.select('fr');
  for(const dt of [0,-1,NaN,Infinity])assert.equal(sequence.advance(dt),null);assert.equal(sequence.elapsed,0);
 });
 test('reduced motion shortens the effect while preserving a deliberate language choice',()=>{

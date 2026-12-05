@@ -7,7 +7,7 @@ import {VacancyCity,materialKey,careSag,shelterOccluders,shelterPixelOccluders} 
 import {Condensation,glassContact,previewHand} from './glass-model.js?v=5.18.1';
 import {GlassSurface} from './glass-renderer.js?v=5.18.1';
 import {HeatHaze,thermalColor,heatSample} from './heat.js?v=5.18.1';
-import {framePose} from './controls.js?v=5.18.1';
+import {framePose} from './controls.js?v=6.0.0';
 import {sceneWords} from './scene-copy.js?v=5.22.0';
 import {paintHuman,paintBreatheGuide} from './human-guide.js?v=5.22.0';
 import {CameraAlignment} from './camera-alignment.js?v=5.18.1';
@@ -124,7 +124,7 @@ export class Renderer{
   const g=this.geometry(4/3),a=pointToScreen(pose[11],g),b=pointToScreen(pose[12],g),centre={x:(a.x+b.x)/2,y:(a.y+b.y)/2+this.height*.18};
   this.city.update(1/60,[{id:'preview0',x,y,fist:closed}],centre,this.width,this.height);
  }
- clearTransition(){this.ctx.fillStyle='#000';this.ctx.fillRect(0,0,this.width,this.height);}
+ clearTransition(){this.ctx.fillStyle='#fff';this.ctx.fillRect(0,0,this.width,this.height);}
  guide(c){
   if(c.scene==='breathe'){const mobile=c.width<760,scale=mobile?Math.min(c.height*.52/700,c.width*.82/500):Math.min(c.height*.78/700,c.width*.49/500);paintBreatheGuide(this.ctx,c.guideElapsed,{x:c.width*(mobile?.5:.69),y:c.height*(mobile?.13:.12),scale,color:'#fff'});return;}
   const mobile=c.width<760,scale=mobile?Math.min(c.height*.56/850,c.width*.9/760):Math.min(c.height*.78/850,c.width*.57/760);
@@ -143,7 +143,7 @@ export class Renderer{
  render(input){
   this.fontFamily=input.lang==='ar'?'"Noto Sans Arabic",Arial,sans-serif':FONT;
   const aspect=input.demo?4/3:input.video?.videoWidth/input.video?.videoHeight||16/9,c={...input,aspect,width:this.width,height:this.height,g:this.geometry(aspect),type:typeSystem(this.height,this.width)};
-  this.ctx.fillStyle=['hold','thirst'].includes(c.scene)&&['active','briefing','guide','result'].includes(c.state)?c.scene==='thirst'?'#fafaf8':'#fff':'#000';this.ctx.fillRect(0,0,c.width,c.height);
+  this.ctx.fillStyle=['arrival','idle','loading','scanning','error','prologue','scene-return'].includes(c.state)?'#fff':['hold','thirst'].includes(c.scene)&&['active','briefing','guide','result'].includes(c.state)?c.scene==='thirst'?'#fafaf8':'#fff':'#000';this.ctx.fillRect(0,0,c.width,c.height);
   if(c.state==='guide'){this.guide(c);return;}if(c.state==='align'){this.alignment(c);return;}
   if(['idle','error','briefing','result'].includes(c.state))return;
   if(['loading','scanning'].includes(c.state))return;

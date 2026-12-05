@@ -31,13 +31,13 @@ export class WorldClockView{
   const bucket=Math.floor(time*60);if(this.lastBucket===bucket&&this.language===language)return;this.lastBucket=bucket;this.language=language;
   const ctx=this.ctx,w=this.width,h=this.height,copy=worldClockCopy[language]||worldClockCopy.en,values=worldClockAt(now,WORLD_CLOCK_REFERENCE,{fractional:true}),formatter=new Intl.NumberFormat(locales[language]||'en',{minimumFractionDigits:2,maximumFractionDigits:2});
   const size=Math.max(24,Math.min(49,h*.064)),line=size*1.02,keys=['population','births','deaths'];
-  ctx.setTransform(this.ratio,0,0,this.ratio,0,0);ctx.clearRect(0,0,w,h);ctx.font=`300 ${size}px "Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans Arabic",sans-serif`;ctx.textBaseline='middle';ctx.textAlign='left';ctx.direction=language==='ar'?'rtl':'ltr';ctx.fillStyle='#fff';ctx.globalAlpha=.19;
+  ctx.setTransform(this.ratio,0,0,this.ratio,0,0);ctx.clearRect(0,0,w,h);ctx.font=`300 ${size}px "Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans Arabic",sans-serif`;ctx.textBaseline='middle';ctx.textAlign='left';ctx.direction=language==='ar'?'rtl':'ltr';ctx.fillStyle='#1b1512';ctx.globalAlpha=.19;
   const stripKey=[language,size,this.ratio].join(':');
   if(this.stripKey!==stripKey){
    for(const strip of this.strips||[]){strip.canvas.width=strip.canvas.height=1;}this.stripKey=stripKey;
    this.strips=keys.map(key=>{const text=copy.live+' · '+copy[key]+' '+formatter.format(8888888888.88)+'  ',width=Math.ceil(ctx.measureText(text).width+size),canvas=this.canvas.ownerDocument.createElement('canvas');canvas.width=Math.ceil(width*this.ratio);canvas.height=Math.ceil(size*1.4*this.ratio);return {key,width,canvas,ctx:canvas.getContext('2d')};});
   }
-  for(const strip of this.strips){const paint=strip.ctx;paint.setTransform(this.ratio,0,0,this.ratio,0,0);paint.clearRect(0,0,strip.width,size*1.4);paint.font=ctx.font;paint.fillStyle='#fff';paint.textBaseline='middle';paint.direction=language==='ar'?'rtl':'ltr';paint.textAlign=language==='ar'?'right':'left';paint.fillText(copy.live+' · '+copy[strip.key]+' '+formatter.format(values[strip.key]),language==='ar'?strip.width-size:0,size*.7);}
+  for(const strip of this.strips){const paint=strip.ctx;paint.setTransform(this.ratio,0,0,this.ratio,0,0);paint.clearRect(0,0,strip.width,size*1.4);paint.font=ctx.font;paint.fillStyle='#1b1512';paint.textBaseline='middle';paint.direction=language==='ar'?'rtl':'ltr';paint.textAlign=language==='ar'?'right':'left';paint.fillText(copy.live+' · '+copy[strip.key]+' '+formatter.format(values[strip.key]),language==='ar'?strip.width-size:0,size*.7);}
   for(let row=-1;row<Math.ceil(h/line)+1;row++){
    const strip=this.strips[((row%3)+3)%3],width=strip.width,shift=((time*(row%2?-24:24)+row*size*3)%width+width)%width;
    for(let x=-width+shift;x<w+width;x+=width)ctx.drawImage(strip.canvas,x,(row+.5)*line-size*.7+Math.sin(time*.17+row)*3,width,size*1.4);

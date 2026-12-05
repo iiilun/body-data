@@ -1,4 +1,4 @@
-import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=5.18.1';
+import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=6.0.0';
 import {readingTiming} from './reading.js?v=5.18.1';
 
 export const PROLOGUE_TIMING=Object.freeze({fact:18,factLead:3,splitStep:3,splitDuration:1.15,splitLevels:3,factFade:1.5,minimumStory:4.5,readingTail:2.2,graphemesPerSecond:26,maxDelta:.1});
@@ -36,15 +36,15 @@ function normaliseFact(fact,language){
 export class PrologueSequence{
  constructor({reducedMotion=false}={}){this.reducedMotion=!!reducedMotion;this.reset();}
  reset(){this.elapsed=0;this.phases=[];this.facts=[];this.totalDuration=0;this.language='en';return this.snapshot();}
- start({facts,language='en',reducedMotion=this.reducedMotion}={}){
-  if(!Array.isArray(facts)||!facts.length||facts.length>64)throw new RangeError('The prologue requires 1–64 sourced facts.');
+ start({facts=[],storyOnly=false,language='en',reducedMotion=this.reducedMotion}={}){
+  if(!Array.isArray(facts)||!storyOnly&&!facts.length||facts.length>64)throw new RangeError('The prologue requires 1–64 sourced facts.');
   const lang=prologueLanguage(language),selected=facts.map(fact=>normaliseFact(fact,lang));
   const stories=prologueCopy[lang].stories.map((text,index)=>{
    const units=graphemes(text,lang),{duration,typingDuration}=readingTiming(text,lang);
    return {kind:'story',index,text,units,duration,typingDuration};
   });
   this.language=lang;this.facts=selected;this.reducedMotion=!!reducedMotion;this.elapsed=0;
-  this.phases=[{kind:'fact',index:0,fact:selected[0],duration:PROLOGUE_TIMING.fact},...stories];
+  this.phases=[...(storyOnly?[]:[{kind:'fact',index:0,fact:selected[0],duration:PROLOGUE_TIMING.fact}]),...stories];
   this.totalDuration=this.phases.reduce((total,phase)=>total+phase.duration,0);
   return this.snapshot();
  }

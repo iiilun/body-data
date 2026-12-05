@@ -20,7 +20,7 @@ export const menuCubeSize=width=>width<=700?clamp(width*.5,210,300):clamp(width*
 export class ArrivalSequence{
  constructor({reducedMotion=false}={}){this.reducedMotion=reducedMotion;this.reset();}
  reset({languagesOnly=false}={}){this.phase=languagesOnly?'languages':'data';this.elapsed=0;this.selected=null;this.delivered=false;}
- get durations(){return this.reducedMotion?{data:.12,opening:.25,merging:.45}:{data:1.35,opening:1.9,merging:2.65};}
+ get durations(){return this.reducedMotion?{data:.12,opening:.25,merging:.45}:{data:4.8,opening:.9,merging:2.65};}
  select(language){
   if(this.phase!=='languages'||!LANGUAGE_CUBES.some(c=>c.id===language))return false;
   this.selected=language;this.phase='merging';this.elapsed=0;return true;

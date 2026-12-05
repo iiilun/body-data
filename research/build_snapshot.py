@@ -1,4 +1,4 @@
-"""Build provenance-rich data for BODY/DATA. Run with Python 3, no packages.
+"""Build provenance-rich data for felt. Run with Python 3, no packages.
 
 Raw files are exact official API responses fetched on 2026-11-20.
 Groups are project-defined geographic sets, not a count of language speakers.
