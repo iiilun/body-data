@@ -1,6 +1,6 @@
 import {brandHandoffFrame,brandEntrySize} from './brand-motion.js?v=6.1.0';
 import {BrandEntrance} from './brand-entry.js?v=6.1.0';
-import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,ease} from './arrival.js?v=6.1.0';
+import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,ease} from './arrival.js?v=6.1.2';
 import {createLanguageFace} from './language-face.js?v=6.0.0';
 import {FACE_SCENES} from './controls.js?v=6.0.0';
 

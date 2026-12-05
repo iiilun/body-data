@@ -12,11 +12,11 @@ import {previewHand} from './glass-model.js?v=5.18.1';
 import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=6.0.0';
 import {createTopicFace,faceLabel} from './cube-art.js?v=6.0.0';
 import {GestureCube,cubeControlHands,PoseGate,poseMatch,FACE_SCENES,INTERACTIVE_SCENES,preferredControlHand} from './controls.js?v=6.0.0';
-import {ArrivalView} from './arrival-view.js?v=6.1.0';
+import {ArrivalView} from './arrival-view.js?v=6.1.2';
 import {UnfoldTransition,faceOrientation} from './unfold-transition.js?v=5.18.1';
 import {WorldClockView,worldClockCopy,WORLD_CLOCK_REFERENCE} from './world-clock.js?v=6.0.0';
 import {UnfoldView} from './unfold-view.js?v=5.18.1';
-import {menuCubeSize,shouldStartArrivalCamera} from './arrival.js?v=6.1.1';
+import {menuCubeSize,shouldStartArrivalCamera,MENU_ENTRY_ORIENTATION} from './arrival.js?v=6.1.2';
 import {poseInstructions,alignmentTitles,alignmentHints,handAlignmentTitles,handAlignmentHints} from './onboarding-copy.js?v=5.22.0';
 import {breatheHandMatch} from './hand-alignment.js?v=5.18.1';
 import {freshPersonMask} from './camera-alignment.js?v=5.18.1';
@@ -96,6 +96,8 @@ function startPrologue({about=false,transition=false}={}){
 
 function leavePrologue(){if(ui.state==='about-exit')return;if(ui.prologueMode!=='about'){menu(true);return;}ui.aboutExitElapsed=0;prologueView.beginExit();setState('about-exit');}
 
+function resetEntryCube(){ui.cube.reset();const {pitch,yaw,roll}=MENU_ENTRY_ORIENTATION;Object.assign(ui.cube,{pitch,yaw,targetPitch:pitch,targetYaw:yaw,face:FACE_SCENES.indexOf('about')});$('cube').style.transform=`rotateZ(${roll}deg) rotateX(${pitch}deg) rotateY(${yaw}deg)`;}
+
 function menu(preserveOrientation=false){if(!ui.stream&&!ui.demo){stop();return;}ui.scene='';ui.metric=null;ui.cards=[];ui.elapsed=0;if(!preserveOrientation)ui.cube.reset();ui.exitHold=0;renderer.reset('');setState('scanning');}
 function error(type,message){console.error('[felt]',type,message);cleanup();ui.errorType=type;setState('error');}
 async function startCamera(){
@@ -122,7 +124,7 @@ async function startCamera(){
   });ui.visionBoot.start();
  }catch(e){if(session===ui.session)error('model',e)}
 }
-function preview(){if(!ui.loaded)return;cleanup();ui.previewRequested=true;ui.demo=true;ui.cube.reset();ui.scene='';ui.metric=null;ui.cards=[];if(ui.entranceComplete)setState('scanning');else{arrival.reset();setState('arrival');}}
+function preview(){if(!ui.loaded)return;cleanup();ui.previewRequested=true;ui.demo=true;resetEntryCube();ui.scene='';ui.metric=null;ui.cards=[];if(ui.entranceComplete)setState('scanning');else{arrival.reset();setState('arrival');}}
 function clearSceneTransition(){
  sceneTransition.cancel();unfoldView.clear();ui.briefBitmap=null;delete document.body.dataset.transitionPhase;
 }
@@ -240,7 +242,7 @@ function tick(now){
  if(ui.state==='arrival'){
   $('camera-startup').hidden=ui.demo||ui.visionReady||arrival.sequence.phase!=='languages';$('camera-startup').querySelector('i').style.width=Math.max(5,ui.modelProgress*100)+'%';
   const languageWasVisible=arrival.sequence.phase==='languages',chosen=arrival.tick(dt);if(languageWasVisible&&shouldStartArrivalCamera({phase:arrival.sequence.phase,state:ui.state,demo:ui.demo,hasStream:!!ui.stream,booting:ui.booting}))startCamera();handControls(dt,pointers);scrollSources(dt,pointers);
-  if(chosen){ui.entranceComplete=true;ui.cube.reset();$('cube').style.transform='rotateZ(-7deg) rotateX(-18deg) rotateY(-28deg)';startPrologue();}
+  if(chosen){ui.entranceComplete=true;resetEntryCube();startPrologue();}
   requestAnimationFrame(tick);return;
  }
  const controls=handControls(dt,ui.state==='scanning'?[ui.cube.controlHand(pointers)].filter(Boolean):pointers);scrollSources(dt,pointers);if(controls.changed){requestAnimationFrame(tick);return;}const pageDt=$('sources-dialog').open||controls.consumed?0:dt;
@@ -319,6 +321,6 @@ async function loadData(){
   else if(params.get('demo')==='1'&&topics.includes(requestedScene)){ui.entranceComplete=true;preview();openBriefing(requestedScene,{transition:false});if(params.get('step')==='guide')guide();if(params.get('step')==='align')align();if(params.get('step')==='result')finish();if(params.get('step')==='return'){finish();chapterView.seek(chapterView.sequence.duration);returnToCube();renderSceneTransition(clamp(Number(params.get('transitionTime'))||0,0,sceneTransition.duration));}}
  }catch(e){error('data',e);}
 }
-if(ui.previewRequested)ui.demo=true;setState('arrival');requestAnimationFrame(tick);loadData();
+if(ui.previewRequested)ui.demo=true;resetEntryCube();setState('arrival');requestAnimationFrame(tick);loadData();
 
 document.fonts.ready.then(()=>{if(!['scene-transition','scene-return'].includes(ui.state))fitCube();worldClockView.lastBucket=-1;chapterView.fontsChanged();renderer.fontsChanged();arrival.resize()});

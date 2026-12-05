@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,menuCubeSize,shouldStartArrivalCamera} from '../dist/src/arrival.js';
+import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,menuCubeSize,shouldStartArrivalCamera,MENU_ENTRY_ORIENTATION} from '../dist/src/arrival.js';
 
 test('entry reveals languages after the felt logo and never advances without a selection',()=>{
  const sequence=new ArrivalSequence();assert.equal(sequence.phase,'data');assert.equal(sequence.select('zh'),false);
@@ -43,7 +43,7 @@ test('every selected cube converges to the centred main menu with exactly matchi
   for(let chosen=0;chosen<7;chosen++)for(let i=0;i<7;i++){
    const start=mergeCube(points[i],points[chosen],i,chosen,0,w,h);assert.equal(start.x,points[i].x);assert.equal(start.y,points[i].y);assert.equal(start.size,points[i].size);
    const end=mergeCube(points[i],points[chosen],i,chosen,1,w,h);assert.equal(end.x,w/2);assert.equal(end.y,h/2);
-   if(i===chosen){assert.equal(end.size,menuCubeSize(w));assert.equal(end.pitch,-18);assert.equal(end.yaw,-28);assert.equal(end.roll,-7);assert.equal(end.opacity,1);}
+   if(i===chosen){assert.equal(end.size,menuCubeSize(w));assert.equal(end.pitch,MENU_ENTRY_ORIENTATION.pitch);assert.equal(end.yaw,MENU_ENTRY_ORIENTATION.yaw);assert.equal(end.roll,-7);assert.equal(end.opacity,1);}
    else assert.equal(end.opacity,0);
   }
  }
@@ -64,3 +64,5 @@ test('camera permission waits for completed entry and requests once before track
  for(const phase of ['data','opening','merging','ready'])assert.equal(shouldStartArrivalCamera({phase}),false);
  for(const flag of [{demo:true},{hasStream:true},{booting:true},{state:'error'}])assert.equal(shouldStartArrivalCamera({phase:'languages',...flag}),false);assert.equal(shouldStartArrivalCamera({phase:'languages'}),true);
 });
+
+test('the initial menu orientation presents the felt introduction face',async()=>{const {facingFace,FACE_SCENES}=await import('../dist/src/controls.js');assert.equal(FACE_SCENES[facingFace(MENU_ENTRY_ORIENTATION.pitch,MENU_ENTRY_ORIENTATION.yaw)],'about');});

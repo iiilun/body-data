@@ -1,6 +1,7 @@
 import {BRAND_ENTRY_DURATION,BRAND_HANDOFF_DURATION} from './brand-motion.js?v=6.1.0';
 import {clamp} from './math.js?v=5.18.1';
 
+export const MENU_ENTRY_ORIENTATION=Object.freeze({pitch:-90,yaw:0,roll:-7});
 export const LANGUAGE_CUBES=[
  {id:'en',name:'ENGLISH'}, {id:'es',name:'ESPAÑOL'}, {id:'fr',name:'FRANÇAIS'},
  {id:'zh',name:'繁體中文'}, {id:'ja',name:'日本語'}, {id:'ko',name:'한국어'}, {id:'ar',name:'العربية'}
@@ -54,11 +55,11 @@ export function floatingCube(base,index,time,reducedMotion=false){
 
 export function mergeCube(from,chosen,index,selectedIndex,progress,width,height){
  const p=clamp(progress),gather=ease(p/.64),grow=ease((p-.28)/.72),centre=ease((p-.36)/.64),selected=index===selectedIndex;
- if(p===1)return {x:width/2,y:height/2,size:selected?menuCubeSize(width):1,pitch:selected?-18:from.pitch+110,
-  yaw:selected?-28:from.yaw+150,roll:selected?-7:from.roll+45,opacity:selected?1:0};
+ if(p===1)return {x:width/2,y:height/2,size:selected?menuCubeSize(width):1,pitch:selected?MENU_ENTRY_ORIENTATION.pitch:from.pitch+110,
+  yaw:selected?MENU_ENTRY_ORIENTATION.yaw:from.yaw+150,roll:selected?MENU_ENTRY_ORIENTATION.roll:from.roll+45,opacity:selected?1:0};
  const target={x:chosen.x+(width/2-chosen.x)*centre,y:chosen.y+(height/2-chosen.y)*centre};
- if(selected)return {...target,size:from.size+(menuCubeSize(width)-from.size)*grow,pitch:from.pitch+(-18-from.pitch)*grow,
-  yaw:from.yaw+(-28-from.yaw)*grow,roll:from.roll+(-7-from.roll)*grow,opacity:1};
+ if(selected)return {...target,size:from.size+(menuCubeSize(width)-from.size)*grow,pitch:from.pitch+(MENU_ENTRY_ORIENTATION.pitch-from.pitch)*grow,
+  yaw:from.yaw+(MENU_ENTRY_ORIENTATION.yaw-from.yaw)*grow,roll:from.roll+(MENU_ENTRY_ORIENTATION.roll-from.roll)*grow,opacity:1};
  const arc=Math.sin(gather*Math.PI)*(index%2?1:-1)*Math.min(80,height*.09);
  return {x:from.x+(target.x-from.x)*gather,y:from.y+(target.y-from.y)*gather+arc,
   size:Math.max(1,from.size*(1-.96*gather)),pitch:from.pitch+110*gather,yaw:from.yaw+150*gather,roll:from.roll+45*gather,
