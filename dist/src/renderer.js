@@ -8,14 +8,14 @@ import {Condensation,glassContact,previewHand} from './glass-model.js?v=5.18.1';
 import {GlassSurface} from './glass-renderer.js?v=5.18.1';
 import {HeatHaze,thermalColor,heatSample} from './heat.js?v=5.18.1';
 import {framePose} from './controls.js?v=6.0.0';
-import {sceneWords} from './scene-copy.js?v=5.22.0';
+import {sceneWords} from './scene-copy.js?v=6.3.1';
 import {paintHuman,paintBreatheGuide} from './human-guide.js?v=5.22.0';
 import {CameraAlignment} from './camera-alignment.js?v=5.18.1';
 import {HandAlignment} from './hand-alignment.js?v=5.18.1';
 import {ShelterShadow} from './shelter-shadow.js?v=5.18.1';
-import {SpaceSurface} from './space-surface.js?v=6.3.0';
-import {HoldSurface} from './hold-renderer.js?v=6.3.0';
-import {BreatheSurface} from './breathe-renderer.js?v=6.3.0';
+import {SpaceSurface} from './space-surface.js?v=6.3.1';
+import {HoldSurface} from './hold-renderer.js?v=6.3.1';
+import {BreatheSurface} from './breathe-renderer.js?v=6.3.1';
 import {OfflineSurface} from './offline-renderer.js?v=5.22.0';
 const FONT='"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto Sans KR","Noto Sans Arabic",sans-serif';
 export function demoPose(time,scene='space'){
@@ -135,7 +135,7 @@ export class Renderer{
   if(scene==='vacant')return [{value:number(this.city.reused,lang,0),label:w.reused}];return [];
  }
  result(scene,lang,rules,cards=[]){const w=sceneWords[lang];if(scene==='thirst'){const gap=cards.find(c=>c.id==='thirst-world-without-safe-2024');return [{value:number(this.glass.summary().best*100,lang,0)+'%',label:w.glassBest},{value:number(100-(rules?.thirst?.safelyManagedShare2024??74),lang,2)+'%',label:w.worldUnassured},...(gap?[{value:gap.value,label:gap.label+' · '+gap.scope+' '+gap.yearText}]:[])];}if(scene==='vacant')return [{value:number(this.city.reused,lang,0),label:w.reused},{value:'120',label:w.cityScenario}];return null;}
- fontsChanged(){this.cardLayouts?.clear();this.flow.key='';this.field.key='';this.spaceSurface.key='';this.air.key='';this.offlineSurface.cacheKey='';}
+ fontsChanged(){this.holdSurface.cache.clear();this.holdSurface.labels.clear();this.cardLayouts?.clear();this.flow.key='';this.field.key='';this.spaceSurface.key='';this.air.key='';this.offlineSurface.cacheKey='';}
  render(input){
   this.fontFamily=input.lang==='ar'?'"Noto Sans Arabic",Arial,sans-serif':FONT;
   const aspect=input.demo?4/3:input.video?.videoWidth/input.video?.videoHeight||16/9,c={...input,aspect,width:this.width,height:this.height,g:this.geometry(aspect),type:typeSystem(this.height,this.width)};

@@ -60,13 +60,13 @@ for(const [lang,c]of Object.entries(offlineCopy))Object.assign(sceneWords[lang],
 
 // Current phone-driven HOLD instructions; statistics remain in their original units.
 const platformCopy={
- en:['HOLD YOUR PHONE LEVEL. CARRY THE WEIGHT.','Each block is a care statistic, not a common unit of mass. Balance is an artistic translation of unequal responsibility.'],
- zh:['手機朝上，維持平衡，承接重量。','每塊數據保留原本的單位。平台重量是照顧責任的藝術轉譯，不是把不同統計加總。'],
- es:['MANTÉN EL TELÉFONO NIVELADO. SOSTÉN EL PESO.','Cada bloque conserva su unidad estadística. El peso traduce artísticamente la responsabilidad desigual.'],
- fr:['GARDE TON TÉLÉPHONE À PLAT. PORTE LE POIDS.','Chaque bloc conserve son unité statistique. Le poids traduit artistiquement une responsabilité inégale.'],
- ja:['スマートフォンを水平にして重さを支える。','各ブロックは元の統計単位を保ちます。重さは不平等なケア責任の芸術的な表現です。'],
- ko:['휴대폰을 수평으로 들고 무게를 지탱하세요.','각 블록은 원래 통계 단위를 유지합니다. 무게는 불평등한 돌봄 책임을 예술적으로 표현합니다.'],
- ar:['أبق هاتفك أفقياً واحمل الثقل.','تحتفظ كل كتلة بوحدتها الإحصائية. الثقل تعبير فني عن عدم المساواة في مسؤولية الرعاية.']
+ en:['HOLD YOUR PHONE LEVEL. CARRY THE WEIGHT.','Numeral size and weight use compressed original values as an artistic metaphor. Different statistical units are not added or treated as real mass.'],
+ zh:['手機朝上，維持平衡，承接重量。','數字尺寸與重量依原始數值壓縮映射，作為照顧責任的藝術轉譯；不同統計單位不相加，也不代表真實質量。'],
+ es:['MANTÉN EL TELÉFONO NIVELADO. SOSTÉN EL PESO.','El tamaño y el peso comprimen el valor original como metáfora artística; no se suman unidades estadísticas distintas ni se representa una masa real.'],
+ fr:['GARDE TON TÉLÉPHONE À PLAT. PORTE LE POIDS.','Taille et poids condensent la valeur originale en métaphore artistique ; les unités statistiques ne sont pas additionnées et ne représentent pas une masse réelle.'],
+ ja:['スマートフォンを水平にして重さを支える。','数字の大きさと重さは元の値を圧縮した芸術的な表現です。異なる統計単位は加算せず、実際の質量も表しません。'],
+ ko:['휴대폰을 수평으로 들고 무게를 지탱하세요.','숫자의 크기와 무게는 원래 값을 압축한 예술적 표현입니다. 서로 다른 통계 단위를 더하거나 실제 질량으로 취급하지 않습니다.'],
+ ar:['أبق هاتفك أفقياً واحمل الثقل.','حجم الأرقام ووزنها تحويل فني مضغوط للقيمة الأصلية؛ لا تُجمع الوحدات الإحصائية المختلفة ولا تمثل كتلة حقيقية.']
 };
 const earthDefinition={en:'The land outlines are geographic, not a regional pollution map. Repeated numerals form an artistic particle field; blowing moves them temporarily and does not reduce the underlying statistic.',zh:'陸地輪廓僅作地理造型，不代表各地污染程度。重複數字是藝術粒子，吹氣僅暫時移動它們，不會減少統計所描述的傷害。',es:'Las costas son geográficas, no un mapa regional de contaminación. Los números repetidos son partículas artísticas; soplar no reduce la estadística.',fr:'Les contours sont géographiques, pas une carte régionale de pollution. Les chiffres répétés sont des particules artistiques ; souffler ne réduit pas la statistique.',ja:'陸地の輪郭は地理的な形で、地域別汚染地図ではありません。繰り返す数字は芸術的な粒子で、息で動かしても統計値は減りません。',ko:'대륙 윤곽은 지리적 형태이며 지역별 오염 지도가 아닙니다. 반복되는 숫자는 예술적 입자이며 입김으로 움직여도 통계 수치는 줄지 않습니다.',ar:'حدود اليابسة شكل جغرافي وليست خريطة إقليمية للتلوث. الأرقام المتكررة جسيمات فنية؛ تحريكها بالنفخ لا يقلل الإحصائية.'};
 for(const lang of Object.keys(platformCopy)){sceneWords[lang].holdAction=platformCopy[lang][0];sceneWords[lang].holdNote=platformCopy[lang][1];sceneWords[lang].breatheDefinition+=' '+earthDefinition[lang];}

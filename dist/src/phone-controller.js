@@ -1,11 +1,11 @@
-import {phonePeerOptions} from './phone-ice.js?v=6.3.0';
+import {phonePeerOptions} from './phone-ice.js?v=6.3.1';
 import {createFeltMark} from './felt-brand.js?v=6.0.0';
-import {loadLibrary} from './phone-link.js?v=6.3.0';
-import {MicrophoneBlow} from './blow-meter.js?v=6.3.0';
-import {PhoneTilt} from './tilt-controller.js?v=6.3.0';
-import {PlatformPhoneView} from './platform-phone-view.js?v=6.3.0';
-import {phoneCopy} from './phone-copy.js?v=6.3.0';
-import {holdPhoneCopy} from './hold-phone-copy.js?v=6.3.0';
+import {loadLibrary} from './phone-link.js?v=6.3.1';
+import {MicrophoneBlow} from './blow-meter.js?v=6.3.1';
+import {PhoneTilt} from './tilt-controller.js?v=6.3.1';
+import {PlatformPhoneView} from './platform-phone-view.js?v=6.3.1';
+import {phoneCopy} from './phone-copy.js?v=6.3.1';
+import {holdPhoneCopy} from './hold-phone-copy.js?v=6.3.1';
 const params=new URLSearchParams(location.hash.slice(1)),lang=Object.hasOwn(phoneCopy,params.get('l'))?params.get('l'):'en',isHold=params.get('s')==='hold',scene=isHold?'HOLD':'BREATHE',words={...phoneCopy[lang],...(isHold?holdPhoneCopy[lang]:{})},host=params.get('h'),token=params.get('k');
 const button=document.getElementById('phone-connect'),status=document.getElementById('phone-status'),title=document.getElementById('phone-title'),hint=document.getElementById('phone-hint'),canvas=document.getElementById('phone-platform'),recenter=document.getElementById('phone-recenter');
 const platform=isHold?new PlatformPhoneView(canvas):null;document.body.dataset.mode=isHold?'hold':'breathe';document.title='felt · '+scene;document.querySelector('meta[name=theme-color]').content=isHold?'#fafaf8':'#000000';document.documentElement.lang=lang==='zh'?'zh-Hant':lang;document.body.dir=lang==='ar'?'rtl':'ltr';document.getElementById('phone-brand').append(createFeltMark('compact'));title.textContent=words.blow;hint.textContent=words.hint;button.textContent=words.connect;status.textContent=host&&token?scene:words.missing;button.disabled=!host||!token;canvas.hidden=!isHold;recenter.textContent=words.recenter||'';recenter.hidden=true;

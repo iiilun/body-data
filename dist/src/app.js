@@ -1,15 +1,15 @@
-import {PhoneHost} from './phone-link.js?v=6.3.0';
-import {PhonePairView} from './phone-view.js?v=6.3.0';
+import {PhoneHost} from './phone-link.js?v=6.3.1';
+import {PhonePairView} from './phone-view.js?v=6.3.1';
 import {openingStories,aboutStories} from './felt-copy.js?v=6.1.3';
 import {createFeltMark} from './felt-brand.js?v=6.0.0';
 import {dictionary,languages,locales} from './i18n.js?v=5.18.1';
 import {clamp,pointToScreen} from './math.js?v=5.18.1';
 import {DataService} from './data.js?v=6.0.0';
-import {Renderer,demoPose} from './renderer.js?v=6.3.0';
+import {Renderer,demoPose} from './renderer.js?v=6.3.1';
 import {BodyTracker} from './interaction.js?v=5.18.1';
 import {copy,icon,icons,experienceMetric,facts,displayYear} from './experience.js?v=5.18.1';
-import {Catalogue,words} from './catalogue.js?v=5.22.0';
-import {sceneWords} from './scene-copy.js?v=6.3.0';
+import {Catalogue,words} from './catalogue.js?v=6.3.1';
+import {sceneWords} from './scene-copy.js?v=6.3.1';
 import {previewHand} from './glass-model.js?v=5.18.1';
 import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=6.0.0';
 import {createTopicFace,faceLabel} from './cube-art.js?v=6.0.0';
@@ -33,7 +33,7 @@ import {startCameraStream} from './camera-stream.js?v=5.18.1';
 import {VisionBoot} from './vision-boot.js?v=5.18.1';
 import {transmissionMatch,transmissionPreview} from './offline-model.js?v=5.22.0';
 import {ChapterView} from './chapter-view.js?v=5.18.1';
-import {chapterCopy,resolveChapterFacts} from './chapter-copy.js?v=6.3.0';
+import {chapterCopy,resolveChapterFacts} from './chapter-copy.js?v=6.3.1';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),topics=INTERACTIVE_SCENES,requestedScene=params.get('scene')==='vacant'?'breathe':params.get('scene')==='offline'?'about':params.get('scene');
 $('felt-brand').append(createFeltMark('compact'));
 const data=new DataService(),catalogue=new Catalogue(),renderer=new Renderer($('stage'));
@@ -160,7 +160,7 @@ function inspectChapter(phase){
  if(!ui.demo||!params.has('chapterTime')||(params.get('step')==='result'?'outro':'intro')!==phase)return;
  const time=clamp(Number(params.get('chapterTime'))||0,0,60);if(chapterView.seek)chapterView.seek(time);else for(let t=0;t<time;t+=1/60)chapterView.update(Math.min(1/60,time-t));
 }
-function pairPhone(){ui.phoneMode=true;ui.phoneCountdown=0;phoneHost.start(ui.language,ui.scene);setState('phone-pair');}
+function pairPhone(){if(ui.scene==='hold')renderer.holdSurface.warm(ui.cards,ui.language);ui.phoneMode=true;ui.phoneCountdown=0;phoneHost.start(ui.language,ui.scene);setState('phone-pair');}
 function guide(){if(['hold','breathe'].includes(ui.scene)){pairPhone();return;}ui.guideElapsed=0;setState('guide');}
 function align(){ui.gate.reset();renderer.cameraAlignment.reset();renderer.handAlignment.reset();ui.alignment={ready:false,count:3,progress:0};setState('align');}
 function activate(){if(!['align','phone-pair'].includes(ui.state))return;if(ui.phoneMode)phoneHost.phase('running');ui.elapsed=ui.demo?clamp(Number(params.get('time')||0),0,44):0;renderer.reset(ui.scene);setState('active');text('announcement',ui.phoneMode?phonePair.heading.textContent:ui.metric.action);}
