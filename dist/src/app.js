@@ -1,3 +1,4 @@
+import {openingStories,aboutStories} from './felt-copy.js?v=6.0.1';
 import {createFeltMark} from './felt-brand.js?v=6.0.0';
 import {dictionary,languages,locales} from './i18n.js?v=5.18.1';
 import {clamp,pointToScreen} from './math.js?v=5.18.1';
@@ -24,8 +25,8 @@ import {GestureToolbar} from './gesture-toolbar.js?v=6.0.0';
 import {PAGE_DURATIONS,pageProgress,pageCountdown} from './page-timing.js?v=5.18.1';
 import {DataDrag} from './data-drag.js?v=5.18.1';
 import {FullscreenControl,fullscreenElement} from './fullscreen-control.js?v=5.18.1';
-import {PrologueSequence} from './prologue.js?v=6.0.0';
-import {PrologueView} from './prologue-view.js?v=6.0.0';
+import {PrologueSequence} from './prologue.js?v=6.0.1';
+import {PrologueView} from './prologue-view.js?v=6.0.1';
 import {startCameraStream} from './camera-stream.js?v=5.18.1';
 import {VisionBoot} from './vision-boot.js?v=5.18.1';
 import {transmissionMatch,transmissionPreview} from './offline-model.js?v=5.22.0';
@@ -88,8 +89,9 @@ function fitCube(){
 function updateCubeCaption(){const scene=FACE_SCENES[ui.cube.face],name=faceLabel(scene,ui.language,title(scene));text('cube-caption',name);$('cube-scene').setAttribute('aria-label',name+' · '+menuCopy[ui.language].dwell);}
 function cleanup(){ui.session++;if(ui.visionBoot)ui.visionBoot.stop();else ui.worker?.terminate();ui.visionBoot=null;ui.worker=null;ui.visionReady=false;ui.busy=false;ui.booting=false;ui.stream?.getTracks().forEach(t=>t.stop());ui.stream=null;$('camera').srcObject=null;ui.tracker=new BodyTracker();ui.pose=[];ui.hands=[];ui.mask=null;}
 function stop(){ui.entranceComplete=false;prologueSequence.reset();ui.cube=new GestureCube();ui.scene='';ui.metric=null;ui.cards=[];ui.dragging=false;ui.pointerFist=false;renderer.reset('');renderer.cells=[];arrival.reset();setState('arrival');if(!ui.loaded)loadData();if(!ui.demo&&!ui.stream&&!ui.booting)startCamera();}
-function startPrologue(){
- ui.scene='about';ui.metric=null;ui.cards=[];const snapshot=prologueSequence.start({storyOnly:true,language:ui.language});setState('prologue');prologueView.start(snapshot);
+function startPrologue({about=false,transition=false}={}){
+ const fromCube=about&&transition&&ui.state==='scanning',size=fromCube?$('cube-scene').offsetWidth:0;ui.prologueMode=about?'about':'opening';ui.scene=about?'about':'';ui.metric=null;ui.cards=[];const snapshot=prologueSequence.start({storyOnly:true,stories:about?aboutStories(ui.language):openingStories(ui.language),language:ui.language});setState('prologue');prologueView.start(snapshot,{kind:ui.prologueMode});
+ if(fromCube){ui.briefBitmap=prologueView.capture();sceneTransition.start('about',{width:innerWidth,height:innerHeight,size,pitch:ui.cube.pitch,yaw:ui.cube.yaw,roll:-7});setState('scene-transition');unfoldView.start({faces:[...document.querySelectorAll('#cube .cube-face svg')],bitmap:ui.briefBitmap,size,light:true,width:innerWidth,height:innerHeight});renderer.clearTransition();renderSceneTransition(0);}
 }
 
 function menu(preserveOrientation=false){if(!ui.stream&&!ui.demo){stop();return;}ui.scene='';ui.metric=null;ui.cards=[];ui.elapsed=0;if(!preserveOrientation)ui.cube.reset();ui.exitHold=0;renderer.reset('');setState('scanning');}
@@ -123,11 +125,11 @@ function clearSceneTransition(){
  sceneTransition.cancel();unfoldView.clear();ui.briefBitmap=null;delete document.body.dataset.transitionPhase;
 }
 function captureSceneBriefing(){
- return chapterView.capture();
+ return ui.scene==='about'?prologueView.capture():chapterView.capture();
 }
 function renderSceneTransition(dt){
  const frame=sceneTransition.update(dt);if(!frame)return;document.body.dataset.transitionPhase=frame.phase;unfoldView.draw(frame);
- if(frame.done){if(ui.state==='scene-return'){menu(true);}else{setState('briefing');text('announcement',ui.metric.title);}}
+ if(frame.done){if(ui.state==='scene-return'){menu(true);}else if(ui.scene==='about'){setState('prologue');text('announcement','felt');}else{setState('briefing');text('announcement',ui.metric.title);}}
 }
 function returnToCube(){
  if(ui.state!=='result')return;const face=FACE_SCENES.indexOf(ui.scene),orientation=faceOrientation(face),size=menuCubeSize(innerWidth),bitmap=chapterView.capture();
@@ -137,7 +139,7 @@ function returnToCube(){
  ui.briefBitmap=bitmap;unfoldView.start({faces:[...document.querySelectorAll('#cube .cube-face svg')],bitmap,size,light:['hold','thirst'].includes(ui.scene),width:innerWidth,height:innerHeight});renderer.clearTransition();renderSceneTransition(0);
 }
 function openBriefing(scene,{transition=true}={}){
- if(scene==='about'){if(ui.loaded&&ui.entranceComplete)startPrologue();return;}
+ if(scene==='about'){if(ui.loaded&&ui.entranceComplete&&!['scene-transition','scene-return'].includes(ui.state))startPrologue({about:true,transition});return;}
  if(!topics.includes(scene))return;
  if(!ui.loaded||!ui.entranceComplete||['scene-transition','scene-return'].includes(ui.state))return;
  const fromCube=transition&&ui.state==='scanning';ui.scene=scene;ui.metric=datum(scene);if(!ui.metric){error('model','No source data for '+scene);return;}
@@ -236,7 +238,7 @@ function tick(now){
  if(ui.state==='arrival'){
   $('camera-startup').hidden=ui.demo||ui.visionReady;$('camera-startup').querySelector('i').style.width=Math.max(5,ui.modelProgress*100)+'%';
   const chosen=arrival.tick(dt);handControls(dt,pointers);scrollSources(dt,pointers);
-  if(chosen){ui.entranceComplete=true;ui.cube.reset();$('cube').style.transform='rotateZ(-7deg) rotateX(-18deg) rotateY(-28deg)';menu(true);}
+  if(chosen){ui.entranceComplete=true;ui.cube.reset();$('cube').style.transform='rotateZ(-7deg) rotateX(-18deg) rotateY(-28deg)';startPrologue();}
   requestAnimationFrame(tick);return;
  }
  const controls=handControls(dt,ui.state==='scanning'?[ui.cube.controlHand(pointers)].filter(Boolean):pointers);scrollSources(dt,pointers);if(controls.changed){requestAnimationFrame(tick);return;}const pageDt=$('sources-dialog').open||controls.consumed?0:dt;
@@ -309,7 +311,8 @@ async function loadData(){
   for(let i=0;i<Math.max(...groups.map(group=>group.length));i++)for(const group of groups)if(group[i])entranceCards.push(group[i]);
   arrival.load(entranceCards);
   // Explicit scene links are camera-free inspection shortcuts.
-  if(params.get('demo')==='1'&&(requestedScene==='about'||params.get('view')==='menu')){ui.entranceComplete=true;preview();if(requestedScene==='about')startPrologue();else menu(true);}
+  if(params.get('demo')==='1'&&params.get('view')==='opening'){ui.entranceComplete=true;preview();startPrologue();}
+  else if(params.get('demo')==='1'&&(requestedScene==='about'||params.get('view')==='menu')){ui.entranceComplete=true;preview();if(requestedScene==='about')startPrologue({about:true});else menu(true);}
   else if(params.get('demo')==='1'&&topics.includes(requestedScene)){ui.entranceComplete=true;preview();openBriefing(requestedScene,{transition:false});if(params.get('step')==='guide')guide();if(params.get('step')==='align')align();if(params.get('step')==='result')finish();if(params.get('step')==='return'){finish();chapterView.seek(chapterView.sequence.duration);returnToCube();renderSceneTransition(clamp(Number(params.get('transitionTime'))||0,0,sceneTransition.duration));}}
   else if(ui.state!=='error'&&!ui.demo&&!ui.booting&&!ui.stream)startCamera();
  }catch(e){error('data',e);}

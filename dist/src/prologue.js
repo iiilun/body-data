@@ -36,10 +36,12 @@ function normaliseFact(fact,language){
 export class PrologueSequence{
  constructor({reducedMotion=false}={}){this.reducedMotion=!!reducedMotion;this.reset();}
  reset(){this.elapsed=0;this.phases=[];this.facts=[];this.totalDuration=0;this.language='en';return this.snapshot();}
- start({facts=[],storyOnly=false,language='en',reducedMotion=this.reducedMotion}={}){
+ start({facts=[],storyOnly=false,stories:authoredStories,language='en',reducedMotion=this.reducedMotion}={}){
   if(!Array.isArray(facts)||!storyOnly&&!facts.length||facts.length>64)throw new RangeError('The prologue requires 1–64 sourced facts.');
   const lang=prologueLanguage(language),selected=facts.map(fact=>normaliseFact(fact,lang));
-  const stories=prologueCopy[lang].stories.map((text,index)=>{
+  const textPages=authoredStories??prologueCopy[lang].stories;
+  if(!Array.isArray(textPages)||!textPages.length||textPages.some(text=>typeof text!=='string'||!text.trim()))throw new TypeError('Story pages must contain non-empty text.');
+  const stories=textPages.map((text,index)=>{
    const units=graphemes(text,lang),{duration,typingDuration}=readingTiming(text,lang);
    return {kind:'story',index,text,units,duration,typingDuration};
   });

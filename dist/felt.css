@@ -40,3 +40,6 @@ body[data-theme="menu"] .error-screen h2,body[data-theme="menu"] .prologue-story
 body[data-theme="menu"] .sources-dialog #sources-close{mix-blend-mode:normal;color:var(--felt-ink)}
 body[data-theme="menu"] .sources-dialog .source-entry h3{font-weight:700}
 body[data-theme="menu"] .gesture-cube-button[data-dwelling="true"] .gesture-action-face{background:var(--felt-ink);color:#fff}
+
+.prologue[data-kind="opening"] .about-mark{display:none}.prologue[data-kind="opening"] .prologue-story{width:min(82vw,1080px);margin-left:0}
+.prologue[data-credits="true"] .prologue-story{font-size:clamp(21px,2.6vw,36px)!important;line-height:1.5}.prologue[data-credits="true"] :is(.prologue-story-text,.prologue-story-sizer){line-height:1.5}

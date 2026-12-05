@@ -1,4 +1,4 @@
-# felt · V6.0.0
+# felt · V6.0.1
 
 用身體感受數據的互動作品。透過相機與 MediaPipe，將全球議題轉譯為熱、重量、空間、霧氣與氣流。
 
@@ -12,7 +12,7 @@
 
 非關卡頁面統一白底。語言、主選單及工具方塊沿用斷角框線、厚字重與圖示，主選單只呈現icon、不顯示主題文字；指向時反白。SHELTER、SPACE、BREATHE維持黑底；HOLD、THIRST保留原白底。正式體驗中不顯示工具方塊，也不預留底部資訊條。
 
-進入即要求相機權限。選語言後，其他語言方塊聚合成主選單；五個議題加一個 felt 作品介紹構成六面。舊OFFLINE入口改為作品介紹，原本1→64數據開場不再自動播放；五段作者故事從 felt 面進入。舊模型與測試保留作歷史參考。
+進入即要求相機權限。選語言後，其他語言方塊聚合後，先以四頁逐字播放作者故事，再進主選單；原本五段文字完整保留，最後兩段合為一頁。五個議題加一個 felt 作品介紹構成六面。舊OFFLINE入口改為作品介紹，原本1→64數據開場不再自動播放。舊模型與測試保留作歷史參考。
 
 ## 操作與流程
 
@@ -21,7 +21,7 @@
 - 語言：張手停留3秒，或先張手指向後以同一手握拳／捏合抓取。
 - 主選單：握拳拖曳改變旋轉角度，方塊位置固定；張手停留在表面3秒進入。優先維持同一隻控制手，短暫漏偵測不重設進度。
 - 關卡：刀模展開→逐字敘事→一筆數值堆疊→6秒動作示範→3秒鏡頭對位→45秒互動→兩筆結尾數據→刀模收合。
-- 作品介紹：felt完整標誌與五段逐字故事。返回或Skip回主選單並保留旋轉角度。
+- 作品介紹：和其他關卡相同的刀模開盒，內頁以felt完整標誌呈現兩段理念，最後列出國立臺灣藝術大學、進階使用者介面設計課程、指導老師林昱萱及組員洪翊倫、蘇楨祐、鄭又寧、許鈞瑋。返回或Skip回主選單並保留旋轉角度。
 - DATA與返回：張手停留3秒；資料頁捏合上下拖動。返回統一位於左下角；工具方塊隨頁面底色切換黑面白線／白面黑線。全螢幕只接受點擊或F鍵。
 
 ## 五種互動
@@ -42,6 +42,6 @@
 
 Node.js 20以上，執行`npm start`後開啟http://localhost:5173；`npm test`執行互動、資料、物理與視覺狀態測試。GitHub Actions驗證後部署`dist/`至GitHub Pages。
 
-`?demo=1`為不開鏡頭的預覽；`?demo=1&view=menu&lang=zh`直接主選單，`?demo=1&scene=about&lang=zh`直接作品介紹。`scene=hold&step=align&frame=1`檢查對位，`scene=thirst&step=result&chapterTime=5&chapterStill=1`檢查固定結尾。這些參數只對模擬預覽生效，不能代表實際相機辨識驗證。
+`?demo=1`為不開鏡頭的預覽；`?demo=1&view=menu&lang=zh`直接主選單，`?demo=1&scene=about&lang=zh`直接作品介紹，`?demo=1&view=opening&lang=zh`直接四段入場故事。`scene=hold&step=align&frame=1`檢查對位，`scene=thirst&step=result&chapterTime=5&chapterStill=1`檢查固定結尾。這些參數只對模擬預覽生效，不能代表實際相機辨識驗證。
 
 相機沿用V5.18.1下載與恢復管線，Pose Lite、Gesture Recognizer與Selfie Landscape在獨立Worker執行；BREATHE只辨識手。MediaPipe為Apache 2.0、Matter.js為MIT；Noto Sans Arabic採SIL Open Font License。其餘文字優先使用Helvetica／系統無襯線字。標誌採向量輪廓，不依賴訪客的字型。授權見`dist/vendor`。

@@ -1,4 +1,4 @@
-import {createFeltMark} from './felt-brand.js?v=6.0.0';
+import {createFeltMark,FELT_INK,FELT_WORDMARK_PATH} from './felt-brand.js?v=6.0.0';
 import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=6.0.0';
 import {ChapterSprites} from './chapter-view.js?v=5.18.1';
 
@@ -46,7 +46,11 @@ export class PrologueView{
   const ring=svg(this.doc,'svg',{viewBox:'0 0 88 88','aria-hidden':'true'});ring.classList.add('gesture-control-progress');
   for(const name of ['gesture-control-track','gesture-control-meter']){const circle=svg(this.doc,'circle',{cx:44,cy:44,r:39,pathLength:1});circle.classList.add(name);ring.append(circle);}button.append(stage,ring);return button;
  }
- start(snapshot){this.key=null;this.setProgress(0,false);return this.update(snapshot);}
+ start(snapshot,{kind='about'}={}){this.root.dataset.kind=kind;this.key=null;this.setProgress(0,false);return this.update(snapshot);}
+ capture(){
+  const view=this.doc.defaultView,w=view.innerWidth,h=view.innerHeight,ratio=Math.min(view.devicePixelRatio||1,2),canvas=this.doc.createElement('canvas');canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+  const mobile=w<=700,size=mobile?110:Math.min(310,Math.max(170,w*.23)),x=mobile?(w-size)/2:w*.1,y=mobile?h*.19-size/2:(h-size)/2;ctx.fillStyle=FELT_INK;ctx.save();ctx.translate(x,y);ctx.scale(size/224,size/224);for(const [bx,by,bw,bh]of [[24,0,176,16],[0,24,16,176],[208,24,16,176],[24,208,176,16]])ctx.fillRect(bx,by,bw,bh);ctx.translate(26,196);ctx.scale(.66,-.66);ctx.fill(new Path2D(FELT_WORDMARK_PATH));ctx.restore();return canvas;
+ }
 
  update(snapshot){
   if(!snapshot)return;
@@ -54,7 +58,7 @@ export class PrologueView{
   this.root.lang=PROLOGUE_LOCALES[language];this.root.dir=snapshot.rtl?'rtl':'ltr';this.root.dataset.phase=phase;this.root.dataset.reducedMotion=String(!!snapshot.reducedMotion);this.root.setAttribute('aria-label',copy.title);
   this.continueButton.setAttribute('aria-label',copy.continue);this.continueButton.hidden=!snapshot.ready;
   this.aboutMark.hidden=phase==='fact';this.fact.hidden=phase!=='fact';this.story.hidden=!['story','ready'].includes(phase);this.brand.hidden=phase==='fact';this.content.style.opacity=String(snapshot.opacity??1);this.meter.style.width=Math.max(0,Math.min(1,snapshot.progress||0))*100+'%';this.progress.style.opacity=String(phase==='fact'?snapshot.gridOpacity??1:1);
-  this.label.style.opacity=this.citation.style.opacity=String(snapshot.captionOpacity??1);this.root.dataset.gridCount=String(snapshot.gridCount||1);
+  this.label.style.opacity=this.citation.style.opacity=String(snapshot.captionOpacity??1);this.root.dataset.gridCount=String(snapshot.gridCount||1);this.root.dataset.credits=String(this.root.dataset.kind==='about'&&snapshot.storyIndex===2);
   if(this.key!==snapshot.phaseKey){
    this.key=snapshot.phaseKey;
    if(snapshot.fact){this.clearGrid();setText(this.value,snapshot.fact.value);setText(this.label,snapshot.fact.label);setText(this.source,snapshot.fact.source);this.source.href=snapshot.fact.url;setText(this.year,' · '+snapshot.fact.year);this.fitValue();}
