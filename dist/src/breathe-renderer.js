@@ -1,4 +1,4 @@
-import {BreatheFlow} from './breathe-flow.js?v=6.2.0';
+import {DataEarth} from './earth-model.js?v=6.3.0';
 import {locales} from './i18n.js?v=5.18.1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -21,11 +21,11 @@ function wrap(ctx,text,width){
 // Typography is rasterised once per language/viewport. Each visible atom then
 // needs only one atlas draw; the field never creates thousands of live text nodes.
 export class BreatheSurface{
- constructor(){this.flow=new BreatheFlow();this.key='';this.density=.65;this.layouts=new Map();}
- reset(){this.flow.reset();this.key='';this.density=.65;this.started=false;this.layouts.clear();}
+ constructor(){this.globe=new DataEarth();this.key='';this.density=.65;this.layouts=new Map();}
+ reset(){this.globe.reset();this.key='';this.density=.65;this.started=false;this.seeded=false;this.lastHand=null;this.layouts.clear();}
  prepare(ctx,c){
   const cards=c.cards||[],key=[c.width,c.height,c.lang,...cards.map(card=>[card.id,card.value,card.label,card.scope,card.yearText].join('|'))].join(':');
-  if(key===this.key)return;this.key=key;this.layouts.clear();this.flow.resize(c.width,c.height,Math.round(clamp(c.width*c.height/240,2600,5200)));
+  if(key===this.key)return;this.key=key;this.layouts.clear();
   const base=clamp(c.height*.011,7,10),ratio=Math.min(2,ctx.getTransform?.().a||1),atoms=[];
   for(const card of impactCards(cards))atoms.push({text:airNumber(card),cardId:card.id});
   if(!atoms.length)atoms.push({text:'',cardId:'none'});
@@ -40,8 +40,6 @@ export class BreatheSurface{
   this.atlas={canvas,sprites,ratio};
   this.references=impactCards(cards).sort((a,b)=>(a.activityPriority??2)-(b.activityPriority??2));
   this.spriteById=new Map(sprites.map(sprite=>[sprite.cardId,sprite]));
-  const first=this.reference(c.elapsed||0).current;
-  for(const p of this.flow.particles){if(!this.spriteById.has(p.factId)){p.factId=first?.id;p.admitted=p.x>=-40;}p.dot=false;}
   this.baseFont=base;
  }
  reference(time){
@@ -53,41 +51,39 @@ export class BreatheSurface{
  densityFor(){return .82;}
  anchorLayout(ctx,c,card){
   const key=[card.id,c.width,c.height,c.lang].join(':');if(this.layouts.has(key))return this.layouts.get(key);
-  const value=valueOf(card),preferred=clamp(Math.min(c.height*.25,c.width*.22),95,225);
+  const value=valueOf(card),preferred=clamp(c.height*.09,44,90);
   ctx.font=`300 ${preferred}px ${family(c.lang)}`;const size=Math.min(preferred,preferred*c.width*.78/Math.max(1,ctx.measureText(value).width));
   const labelSize=clamp(c.height*.020,13,18);ctx.font=`400 ${labelSize}px ${family(c.lang)}`;
   const labels=wrap(ctx,card.fieldLabel||card.label||'',Math.min(c.width*.74,880)).slice(0,3),meta=String(card.scope||'')+' · '+String(card.yearText||card.year||'');
-  const sourceLines=wrap(ctx,card.source||'',Math.min(c.width*.74,880)).slice(0,2);
-  const layout={value,size,labelSize,labels,meta,sourceLines};this.layouts.set(key,layout);return layout;
+  const total=size+14+labels.length*(labelSize+5)+18,top=Math.min(c.height*.83,c.height-24-total);
+  const layout={value,size,labelSize,labels,meta,top};this.layouts.set(key,layout);return layout;
  }
  paintAnchor(ctx,c,card,opacity){
-  if(!card||opacity<=.001)return;const layout=this.anchorLayout(ctx,c,card),cx=c.width*.5,top=c.height*.43-layout.size*.46;
+  if(!card||opacity<=.001)return;const layout=this.anchorLayout(ctx,c,card),cx=c.width*.5,top=layout.top;
   ctx.save();ctx.translate(0,(1-opacity)*6);ctx.globalAlpha=opacity;ctx.textAlign='center';ctx.textBaseline='top';ctx.direction=c.lang==='ar'?'rtl':'ltr';ctx.fillStyle='#f5f6f3';ctx.font=`300 ${layout.size}px ${family(c.lang)}`;ctx.fillText(layout.value,cx,top);
-  const metaY=top+layout.size+14;ctx.font=`400 ${clamp(c.height*.021,14,18)}px ${family(c.lang)}`;ctx.fillStyle='#d3d7d6';ctx.fillText(layout.meta,cx,metaY);
-  ctx.font=`400 ${layout.labelSize}px ${family(c.lang)}`;ctx.fillStyle='#9aa3a2';for(let i=0;i<layout.labels.length;i++)ctx.fillText(layout.labels[i],cx,metaY+31+i*(layout.labelSize+5));
-  ctx.font=`400 ${clamp(c.height*.016,11,13)}px ${family(c.lang)}`;ctx.fillStyle='#626e6c';const sourceY=metaY+42+layout.labels.length*(layout.labelSize+5);
-  for(let i=0;i<layout.sourceLines.length;i++)ctx.fillText(layout.sourceLines[i],cx,sourceY+i*17);
+  const metaY=top+layout.size+14;ctx.font=`400 ${clamp(c.height*.016,10,13)}px ${family(c.lang)}`;ctx.fillStyle='#777';ctx.fillText(layout.meta,cx,metaY+layout.labels.length*(layout.labelSize+5)+4);
+  ctx.font=`400 ${layout.labelSize}px ${family(c.lang)}`;ctx.fillStyle='#9aa3a2';for(let i=0;i<layout.labels.length;i++)ctx.fillText(layout.labels[i],cx,metaY+i*(layout.labelSize+5));
   ctx.restore();
  }
  draw(ctx,c,hands=[]){
-  this.prepare(ctx,c);const dt=Number.isFinite(c.dt)?Math.max(0,c.dt):0;this.flow.update(dt,c.phoneControl?[]:hands,c.phoneControl?c.blow||0:0);
-  const reference=this.reference(c.elapsed||0),target=this.densityFor();
-  this.density+=(target-this.density)*(1-Math.exp(-dt/.65));if(!this.started){this.density=target;this.started=true;}
-  admitAirNumbers(this.flow.particles,reference.current,c.width);
-  const {canvas,sprites}=this.atlas,w=c.width,h=c.height;
+  this.prepare(ctx,c);const dt=Number.isFinite(c.dt)?Math.max(0,c.dt):0,reference=this.reference(c.elapsed||0);
+  let power=c.phoneControl||c.demo?c.blow||0:0;
+  // Gesture backup remains available without restoring a person layer.
+  if(!c.phoneControl&&!c.demo){const hand=hands.find(h=>h.observed!==false&&!h.fist);if(hand&&this.lastHand&&dt>0)power=clamp(Math.hypot(hand.x-this.lastHand.x,hand.y-this.lastHand.y)/dt/1800,0,.7);this.lastHand=hand?{x:hand.x,y:hand.y}:null;}
+  if(c.demo&&!this.seeded&&c.elapsed>0){this.seeded=true;for(let t=0;t<Math.min(45,c.elapsed);t+=1/60)this.globe.update(1/60,0,reference.current?.id);}
+  this.globe.update(dt,power,reference.current?.id);
+  const {canvas,sprites}=this.atlas,w=c.width,h=c.height,cx=w*.5,cy=h*(h<600?.38:.41),r=Math.max(20,Math.min(w*.37,h*(h<600?.30:.34)));
   ctx.save();ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);ctx.imageSmoothingEnabled=true;
-  for(const p of this.flow.particles){
-   const sprite=this.spriteById.get(p.factId)||sprites[0],scale=1,dw=sprite.drawWidth*scale,dh=sprite.drawHeight*scale;
-   if(p.x+dw<0||p.x>w||p.y+dh<0||p.y>h)continue;
-   const q=((p.x-w*.5)/(w*.40))**2+((p.y-h*.49)/(h*.34))**2,quiet=ease((q-.22)/.70),visible=.18+.82*ease((this.density-p.seed+.12)/.24),alpha=(.10+p.depth*.38)*quiet*visible;
-   ctx.globalAlpha=alpha;
-   if(p.dot){ctx.globalAlpha*=.42;ctx.fillStyle='#d2dcda';ctx.fillRect(p.x,p.y,.55+p.depth*.35,.55+p.depth*.35);continue;}
-   if(Math.abs(p.angle)<.0001)ctx.drawImage(canvas,sprite.x,sprite.y,sprite.width,sprite.height,p.x,p.y,dw,dh);
-   else{ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.drawImage(canvas,sprite.x,sprite.y,sprite.width,sprite.height,0,0,dw,dh);ctx.restore();}
+  const shade=ctx.createRadialGradient(cx-r*.35,cy-r*.42,r*.07,cx,cy,r);shade.addColorStop(0,'#181a1c');shade.addColorStop(.68,'#090a0c');shade.addColorStop(1,'#010102');
+  ctx.fillStyle=shade;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffffff15';ctx.lineWidth=.8;ctx.stroke();
+  const particles=this.globe.positions();particles.sort((a,b)=>a.z-b.z);
+  for(const p of particles){
+   const q=p.x*p.x+p.y*p.y;if(p.z<0&&q<1)continue;if(q<1&&p.z<Math.sqrt(Math.max(0,1-q))-.018)continue;
+   const sprite=this.spriteById.get(p.factId)||sprites[0];if(!sprite)continue;
+   const perspective=1+p.z*.045,scale=(.56+.44*clamp(p.z,0,1))*Math.min(1.1,h/800),dw=sprite.drawWidth*scale,dh=sprite.drawHeight*scale,x=cx+p.x*r*perspective,y=cy-p.y*r*perspective;
+   ctx.globalAlpha=clamp(.18+.64*Math.max(0,p.z)+p.lift*.55,.12,.95);
+   ctx.drawImage(canvas,sprite.x,sprite.y,sprite.width,sprite.height,x-dw*.5,y-dh*.5,dw,dh);
   }
-  // Only one statistic is ever drawn. The old figure fades out before the
-  // next figure fades in, so changing context cannot create a double exposure.
-  this.paintAnchor(ctx,c,reference.current,(reference.opacity??1)*.94);
-  ctx.restore();
+  this.paintAnchor(ctx,c,reference.current,(reference.opacity??1)*.94);ctx.restore();
  }
 }

@@ -13,8 +13,9 @@ import {paintHuman,paintBreatheGuide} from './human-guide.js?v=5.22.0';
 import {CameraAlignment} from './camera-alignment.js?v=5.18.1';
 import {HandAlignment} from './hand-alignment.js?v=5.18.1';
 import {ShelterShadow} from './shelter-shadow.js?v=5.18.1';
-import {SpaceSurface} from './space-surface.js?v=6.2.0';
-import {BreatheSurface} from './breathe-renderer.js?v=6.2.0';
+import {SpaceSurface} from './space-surface.js?v=6.3.0';
+import {HoldSurface} from './hold-renderer.js?v=6.3.0';
+import {BreatheSurface} from './breathe-renderer.js?v=6.3.0';
 import {OfflineSurface} from './offline-renderer.js?v=5.22.0';
 const FONT='"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto Sans KR","Noto Sans Arabic",sans-serif';
 export function demoPose(time,scene='space'){
@@ -25,11 +26,11 @@ export function demoPose(time,scene='space'){
 export class Renderer{
  constructor(canvas){
   this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false});this.sample=document.createElement('canvas');this.sc=this.sample.getContext('2d',{willReadFrequently:true});this.cameraAlignment=new CameraAlignment();
-  this.cells=[];this.placed=[];this.preview=null;this.lastSample=-1;this.physics=new RigidCare();this.melt=new PixelMelt();this.field=new SilhouetteType();this.spaceSurface=new SpaceSurface();this.flow=new DataFlow();this.haze=new HeatHaze();this.glass=new Condensation();this.glassView=new GlassSurface();this.city=new VacancyCity();this.air=new BreatheSurface();this.offlineSurface=new OfflineSurface();this.handAlignment=new HandAlignment();this.resize();this.reset('');
+  this.cells=[];this.placed=[];this.preview=null;this.lastSample=-1;this.physics=new RigidCare();this.melt=new PixelMelt();this.field=new SilhouetteType();this.spaceSurface=new SpaceSurface();this.flow=new DataFlow();this.haze=new HeatHaze();this.glass=new Condensation();this.glassView=new GlassSurface();this.city=new VacancyCity();this.holdSurface=new HoldSurface();this.air=new BreatheSurface();this.offlineSurface=new OfflineSurface();this.handAlignment=new HandAlignment();this.resize();this.reset('');
   fetch('./assets/preview-person.json?v=5.18.1').then(r=>r.json()).then(p=>this.preview=p).catch(()=>{});
  }
  resize(){this.width=innerWidth;this.height=innerHeight;const d=Math.min(devicePixelRatio||1,2);this.canvas.width=Math.round(this.width*d);this.canvas.height=Math.round(this.height*d);this.ctx.setTransform(d,0,0,d,0,0);this.ctx.imageSmoothingEnabled=false;this.outline=null;this.cardLayouts=new Map();}
- reset(scene){this.scene=scene;this.shadowTracker=new ShelterShadow();this.physics.reset();this.melt.reset();this.field=new SilhouetteType();this.spaceSurface=new SpaceSurface();this.flow=new DataFlow();this.glass.reset();this.city.reset();this.air.reset();this.offlineSurface.reset();this.handAlignment.reset();this.lastSample=-1;this.seeded=false;this.history=[];this.lastHistory=-1;this.outline=null;}
+ reset(scene){this.scene=scene;this.shadowTracker=new ShelterShadow();this.physics.reset();this.melt.reset();this.field=new SilhouetteType();this.spaceSurface=new SpaceSurface();this.flow=new DataFlow();this.glass.reset();this.city.reset();this.holdSurface.reset();this.air.reset();this.offlineSurface.reset();this.handAlignment.reset();this.lastSample=-1;this.seeded=false;this.history=[];this.lastHistory=-1;this.outline=null;}
  geometry(aspect=4/3){return artworkGeometry(this.width,this.height,aspect);}
  sampleBody(c){
   if(c.time-this.lastSample<1/30)return;this.lastSample=c.time;
@@ -78,12 +79,7 @@ export class Renderer{
    out.push({id:'chest',side:0,a,b,thickness:c.g.block*1.15});
   }return out;
  }
- hold(c){
-  const segments=this.supports(c),config={width:c.width,height:c.height,interval:lerp(.65,.38,c.progress),cards:c.cards,measure:card=>this.cardSize(card,c)};
-  if(c.demo&&c.dt===0&&c.elapsed>0&&!this.seeded){this.seeded=true;for(let t=0;t<c.elapsed;t+=1/60)this.physics.update(1/60,this.supports(c),config);}
-  this.physics.update(c.dt,segments,config);this.flowFacts(c,{color:'#000',alpha:.18,speed:15});this.body(c);
-  for(const b of this.physics.bodies)this.drawCard(b.plugin.card,b.position.x,b.position.y,c,{angle:b.angle,center:true,color:'#000',width:b.plugin.width});
- }
+ hold(c){this.holdSurface.draw(this.ctx,c);}
  shelter(c){
   const hands=c.hands.map(h=>c.demo&&!h.landmarks?{...previewHand(h.x,h.y,.055),...h}:h).map(h=>({...h,...this.project(h,c),span:h.span?h.span*c.g.width:undefined,landmarks:h.landmarks?.map(p=>this.project(p,c))})),pose=c.pose.map(p=>({...p,...this.project(p,c)})),pixelsForShadow=shelterPixelOccluders(this.placed.filter(cell=>!this.melt.pixels?.get(cell.material??cell.id)?.free),hands,c.g?.block||20),raw=this.placed.length?pixelsForShadow:shelterOccluders(pose,hands,c.height),occluders=(this.shadowTracker??=new ShelterShadow()).update(c.dt,raw);
   if(c.demo&&c.dt===0&&c.elapsed>0&&!this.seeded){this.seeded=true;for(let t=0;t<c.elapsed;t+=1/30)this.melt.update(1/30,this.placed,hands,{...c,occluders,block:c.g.block,progress:t/45});}
@@ -147,6 +143,7 @@ export class Renderer{
   if(c.state==='guide'){this.guide(c);return;}if(c.state==='align'){this.alignment(c);return;}
   if(['idle','error','briefing','result'].includes(c.state))return;
   if(['loading','scanning','phone-pair'].includes(c.state))return;
+  if(c.scene==='hold'&&c.state==='active'){this.hold(c);return;}
   if(c.scene==='breathe'&&c.state==='active'){this.breathe(c);return;}
   if(c.scene==='offline'&&c.state==='active'){this.offline(c);return;}
   if(c.scene==='space'&&c.state==='active'){if(c.present||c.demo)this.space(c);return;}

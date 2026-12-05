@@ -42,7 +42,7 @@ test('the same physical sweep remains comparable at 30, 60 and 120 fps',()=>{
 test('mortality and concentration values do not change the artistic density or imply avoided deaths',()=>{
  const surface=new BreatheSurface();assert.equal(surface.densityFor({value:6700000}),.82);
  assert.equal(surface.densityFor({value:99,format:'percent'}),.82);assert.equal(surface.densityFor({concentrationUgM3:50}),.82);
- surface.flow.resize(1280,720,600);surface.reset();assert.equal(surface.flow.particles.length,600);assert.equal(surface.flow.summary().motion,0);
+ const total=surface.globe.particles.length;surface.globe.update(.05,1,'air');surface.reset();assert.equal(surface.globe.particles.length,total);assert.ok(surface.globe.particles.every(p=>p.lift===0));
 });
 test('the active flow selects meaningful global facts while keeping archived concentrations separate',()=>{
  const cards=[{id:'deaths',value:'6.7M',label:'AIR-POLLUTION DEATHS',dataRole:'global-impact'},{id:'archived',value:'12.4',label:'PM2.5',dataRole:'global-impact',archived:true,concentrationUgM3:12.4},{id:'unlabelled',dataRole:'global-impact'}];
