@@ -43,3 +43,11 @@ body[data-theme="menu"] .gesture-cube-button[data-dwelling="true"] .gesture-acti
 
 .prologue[data-kind="opening"] .about-mark{display:none}.prologue[data-kind="opening"] .prologue-story{width:min(82vw,1080px);margin-left:0}
 .prologue[data-credits="true"] .prologue-story{font-size:clamp(21px,2.6vw,36px)!important;line-height:1.5}.prologue[data-credits="true"] :is(.prologue-story-text,.prologue-story-sizer){line-height:1.5}
+
+.felt-about-copy{width:min(52vw,820px);margin-left:34vw;font-size:clamp(21px,2.05vw,30px);line-height:1.5;letter-spacing:-.025em;font-weight:500;opacity:1;transform:none}
+.felt-about-copy>p{margin:0 0 1.1em}.felt-about-copy .felt-about-credits{font-size:clamp(14px,1.25vw,18px);line-height:1.55;white-space:pre-wrap;margin:1.6em 0 0;font-weight:400;color:#69605a}
+.prologue[data-kind="about"][data-exiting="true"] .felt-about-copy{opacity:0;transform:translateY(-12px);transition:opacity .4s cubic-bezier(.4,0,1,1),transform .45s cubic-bezier(.4,0,1,1)}
+body[data-state="about-exit"] .story-skip{display:none}
+@media(max-width:700px){.prologue[data-kind="about"] .about-mark{width:86px;top:95px}.felt-about-copy{position:absolute;top:170px;bottom:104px;left:24px;right:24px;width:auto;margin:0;font-size:19px;overflow:auto}.felt-about-copy .felt-about-credits{font-size:14px}}
+@media(max-height:600px) and (min-width:701px){.felt-about-copy{font-size:20px;line-height:1.4}.felt-about-copy .felt-about-credits{font-size:13px;line-height:1.35;margin-top:1em}}
+@media(prefers-reduced-motion:reduce){.prologue[data-kind="about"][data-exiting="true"] .felt-about-copy{transition:opacity .1s linear;transform:none}}

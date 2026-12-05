@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,menuCubeSize} from '../dist/src/arrival.js';
+import {ArrivalSequence,LANGUAGE_CUBES,LANGUAGE_HINTS,languageLayout,floatingCube,mergeCube,menuCubeSize,shouldStartArrivalCamera} from '../dist/src/arrival.js';
 
 test('entry reveals languages after the felt logo and never advances without a selection',()=>{
  const sequence=new ArrivalSequence();assert.equal(sequence.phase,'data');assert.equal(sequence.select('zh'),false);
@@ -57,4 +57,10 @@ test('language targets are larger and stronger float remains bounded around the 
  assert.ok(Math.max(...frames.map(p=>Math.abs(p.y-base.y)))>18);assert.ok(Math.max(...frames.map(p=>Math.abs(p.yaw-base.yaw)))>25);
  for(const p of frames){assert.ok(Math.abs(p.x-base.x)<=15);assert.ok(Math.abs(p.y-base.y)<=20);}
  for(const {id}of LANGUAGE_CUBES)assert.ok(LANGUAGE_HINTS[id]);
+});
+
+test('camera permission waits for completed entry and requests once before tracking becomes ready',()=>{
+ for(const reducedMotion of [false,true]){const sequence=new ArrivalSequence({reducedMotion});let booting=false,requests=0,elapsed=0,requestedAt=0;for(let i=0;i<200;i++){elapsed+=.05;sequence.advance(.05);if(shouldStartArrivalCamera({phase:sequence.phase,booting})){requests++;requestedAt=elapsed;booting=true;}}assert.equal(requests,1);assert.ok(requestedAt+1e-8>=sequence.durations.data+sequence.durations.opening);}
+ for(const phase of ['data','opening','merging','ready'])assert.equal(shouldStartArrivalCamera({phase}),false);
+ for(const flag of [{demo:true},{hasStream:true},{booting:true},{state:'error'}])assert.equal(shouldStartArrivalCamera({phase:'languages',...flag}),false);assert.equal(shouldStartArrivalCamera({phase:'languages'}),true);
 });

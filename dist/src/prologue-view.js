@@ -1,5 +1,6 @@
 import {createFeltMark,FELT_INK,FELT_WORDMARK_PATH} from './felt-brand.js?v=6.0.0';
 import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=6.0.0';
+import {aboutStories} from './felt-copy.js?v=6.0.1';
 import {ChapterSprites} from './chapter-view.js?v=5.18.1';
 
 const NS='http://www.w3.org/2000/svg',sides=['front','back','right','left','top','bottom'];
@@ -34,6 +35,7 @@ export class PrologueView{
   this.citation=node(this.doc,'p','prologue-citation');this.source=node(this.doc,'a');this.source.target='_blank';this.source.rel='noopener noreferrer';this.year=node(this.doc,'span');this.citation.append(this.source,this.year);this.fact.append(this.grid,this.value,this.label,this.citation);
   this.story=node(this.doc,'div','prologue-story');this.sizer=node(this.doc,'p','prologue-story-sizer');this.sizer.setAttribute('aria-hidden','true');
   this.typed=node(this.doc,'p','prologue-story-text');this.typed.setAttribute('aria-hidden','true');this.readable=node(this.doc,'p','prologue-readable');this.readable.setAttribute('aria-live','polite');this.readable.setAttribute('aria-atomic','true');this.story.append(this.sizer,this.typed,this.readable);this.content.append(this.fact,this.story);
+  this.aboutCopy=node(this.doc,'div','felt-about-copy');this.aboutParagraphs=[node(this.doc,'p'),node(this.doc,'p')];this.aboutCredits=node(this.doc,'p','felt-about-credits');this.aboutCopy.append(...this.aboutParagraphs,this.aboutCredits);this.content.append(this.aboutCopy);
   this.continueButton=this.makeContinue();this.progress=node(this.doc,'div','prologue-progress');this.progress.setAttribute('aria-hidden','true');this.meter=node(this.doc,'i');this.progress.append(this.meter);
   this.aboutMark=createFeltMark('display',{document:this.doc});this.aboutMark.classList.add('about-mark');root.replaceChildren(this.brand,this.aboutMark,this.content,this.continueButton,this.progress);
   this.measure=this.doc.createElement('canvas').getContext('2d');
@@ -46,7 +48,8 @@ export class PrologueView{
   const ring=svg(this.doc,'svg',{viewBox:'0 0 88 88','aria-hidden':'true'});ring.classList.add('gesture-control-progress');
   for(const name of ['gesture-control-track','gesture-control-meter']){const circle=svg(this.doc,'circle',{cx:44,cy:44,r:39,pathLength:1});circle.classList.add(name);ring.append(circle);}button.append(stage,ring);return button;
  }
- start(snapshot,{kind='about'}={}){this.root.dataset.kind=kind;this.key=null;this.setProgress(0,false);return this.update(snapshot);}
+ start(snapshot,{kind='about'}={}){this.root.dataset.kind=kind;delete this.root.dataset.exiting;this.key=null;this.setProgress(0,false);return this.update(snapshot);}
+ beginExit(){this.root.dataset.exiting='true';}
  capture(){
   const view=this.doc.defaultView,w=view.innerWidth,h=view.innerHeight,ratio=Math.min(view.devicePixelRatio||1,2),canvas=this.doc.createElement('canvas');canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
   const mobile=w<=700,size=mobile?110:Math.min(310,Math.max(170,w*.23)),x=mobile?(w-size)/2:w*.1,y=mobile?h*.19-size/2:(h-size)/2;ctx.fillStyle=FELT_INK;ctx.save();ctx.translate(x,y);ctx.scale(size/224,size/224);for(const [bx,by,bw,bh]of [[24,0,176,16],[0,24,16,176],[208,24,16,176],[24,208,176,16]])ctx.fillRect(bx,by,bw,bh);ctx.translate(26,196);ctx.scale(.66,-.66);ctx.fill(new Path2D(FELT_WORDMARK_PATH));ctx.restore();return canvas;
@@ -56,6 +59,10 @@ export class PrologueView{
   if(!snapshot)return;
   const language=prologueLanguage(snapshot.language),copy=prologueCopy[language],phase=snapshot.phase;this.language=language;this.lastSnapshot=snapshot;
   this.root.lang=PROLOGUE_LOCALES[language];this.root.dir=snapshot.rtl?'rtl':'ltr';this.root.dataset.phase=phase;this.root.dataset.reducedMotion=String(!!snapshot.reducedMotion);this.root.setAttribute('aria-label',copy.title);
+  if(this.root.dataset.kind==='about'){
+   const paragraphs=aboutStories(language);this.aboutParagraphs.forEach((p,i)=>setText(p,paragraphs[i]));setText(this.aboutCredits,paragraphs[2]);this.aboutCopy.hidden=false;this.fact.hidden=true;this.story.hidden=true;this.brand.hidden=true;this.aboutMark.hidden=false;this.content.style.opacity='1';this.progress.hidden=true;this.continueButton.hidden=false;this.continueButton.setAttribute('aria-label',({en:'BACK TO MENU',zh:'返回選單',es:'VOLVER AL MENÚ',fr:'RETOUR AU MENU',ja:'メニューに戻る',ko:'메뉴로 돌아가기',ar:'العودة إلى القائمة'})[language]);this.root.setAttribute('aria-label','felt');return snapshot;
+  }
+  this.aboutCopy.hidden=true;this.progress.hidden=false;
   this.continueButton.setAttribute('aria-label',copy.continue);this.continueButton.hidden=!snapshot.ready;
   this.aboutMark.hidden=phase==='fact';this.fact.hidden=phase!=='fact';this.story.hidden=!['story','ready'].includes(phase);this.brand.hidden=phase==='fact';this.content.style.opacity=String(snapshot.opacity??1);this.meter.style.width=Math.max(0,Math.min(1,snapshot.progress||0))*100+'%';this.progress.style.opacity=String(phase==='fact'?snapshot.gridOpacity??1:1);
   this.label.style.opacity=this.citation.style.opacity=String(snapshot.captionOpacity??1);this.root.dataset.gridCount=String(snapshot.gridCount||1);this.root.dataset.credits=String(this.root.dataset.kind==='about'&&snapshot.storyIndex===2);

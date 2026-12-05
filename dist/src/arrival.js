@@ -64,3 +64,6 @@ export function mergeCube(from,chosen,index,selectedIndex,progress,width,height)
   size:Math.max(1,from.size*(1-.96*gather)),pitch:from.pitch+110*gather,yaw:from.yaw+150*gather,roll:from.roll+45*gather,
   opacity:1-ease((p-.46)/.16)};
 }
+
+// Permission is requested once the animated entrance has reached language choice.
+export function shouldStartArrivalCamera({phase,state='arrival',demo=false,hasStream=false,booting=false}){return phase==='languages'&&state==='arrival'&&!demo&&!hasStream&&!booting;}
