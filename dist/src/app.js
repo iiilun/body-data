@@ -1,4 +1,4 @@
-import {openingStories,aboutStories} from './felt-copy.js?v=6.0.1';
+import {openingStories,aboutStories} from './felt-copy.js?v=6.1.3';
 import {createFeltMark} from './felt-brand.js?v=6.0.0';
 import {dictionary,languages,locales} from './i18n.js?v=5.18.1';
 import {clamp,pointToScreen} from './math.js?v=5.18.1';
@@ -26,7 +26,7 @@ import {PAGE_DURATIONS,pageProgress,pageCountdown} from './page-timing.js?v=5.18
 import {DataDrag} from './data-drag.js?v=5.18.1';
 import {FullscreenControl,fullscreenElement} from './fullscreen-control.js?v=5.18.1';
 import {PrologueSequence} from './prologue.js?v=6.0.1';
-import {PrologueView} from './prologue-view.js?v=6.1.1';
+import {PrologueView} from './prologue-view.js?v=6.1.3';
 import {startCameraStream} from './camera-stream.js?v=5.18.1';
 import {VisionBoot} from './vision-boot.js?v=5.18.1';
 import {transmissionMatch,transmissionPreview} from './offline-model.js?v=5.22.0';

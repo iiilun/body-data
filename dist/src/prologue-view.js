@@ -1,6 +1,6 @@
 import {createFeltMark,FELT_INK,FELT_WORDMARK_PATH} from './felt-brand.js?v=6.0.0';
 import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=6.0.0';
-import {aboutStories} from './felt-copy.js?v=6.0.1';
+import {aboutStories} from './felt-copy.js?v=6.1.3';
 import {ChapterSprites} from './chapter-view.js?v=5.18.1';
 
 const NS='http://www.w3.org/2000/svg',sides=['front','back','right','left','top','bottom'];
@@ -39,7 +39,7 @@ export class PrologueView{
   this.continueButton=this.makeContinue();this.progress=node(this.doc,'div','prologue-progress');this.progress.setAttribute('aria-hidden','true');this.meter=node(this.doc,'i');this.progress.append(this.meter);
   this.aboutMark=createFeltMark('display',{document:this.doc});this.aboutMark.classList.add('about-mark');root.replaceChildren(this.brand,this.aboutMark,this.content,this.continueButton,this.progress);
   this.measure=this.doc.createElement('canvas').getContext('2d');
-  this.onResize=()=>{this.clearGrid();this.fitValue();this.fitStory();};this.doc.defaultView?.addEventListener('resize',this.onResize);this.doc.fonts?.addEventListener?.('loadingdone',this.onResize);
+  this.onResize=()=>{this.clearGrid();this.fitValue();this.fitStory();this.fitAbout();};this.doc.defaultView?.addEventListener('resize',this.onResize);this.doc.fonts?.addEventListener?.('loadingdone',this.onResize);
  }
  makeContinue(){
   const button=node(this.doc,'button','gesture-cube-button prologue-continue');button.id='prologue-continue';button.type='button';button.hidden=true;button.dataset.gestureTarget='prologue-continue';
@@ -60,7 +60,7 @@ export class PrologueView{
   const language=prologueLanguage(snapshot.language),copy=prologueCopy[language],phase=snapshot.phase;this.language=language;this.lastSnapshot=snapshot;
   this.root.lang=PROLOGUE_LOCALES[language];this.root.dir=snapshot.rtl?'rtl':'ltr';this.root.dataset.phase=phase;this.root.dataset.reducedMotion=String(!!snapshot.reducedMotion);this.root.setAttribute('aria-label',copy.title);
   if(this.root.dataset.kind==='about'){
-   const paragraphs=aboutStories(language);this.aboutParagraphs.forEach((p,i)=>setText(p,paragraphs[i]));setText(this.aboutCredits,paragraphs[2]);this.aboutCopy.hidden=false;this.fact.hidden=true;this.story.hidden=true;this.brand.hidden=true;this.aboutMark.hidden=false;this.content.style.opacity='1';this.progress.hidden=true;this.continueButton.hidden=false;this.continueButton.setAttribute('aria-label',({en:'BACK TO MENU',zh:'返回選單',es:'VOLVER AL MENÚ',fr:'RETOUR AU MENU',ja:'メニューに戻る',ko:'메뉴로 돌아가기',ar:'العودة إلى القائمة'})[language]);this.root.setAttribute('aria-label','felt');return snapshot;
+   const paragraphs=aboutStories(language);this.aboutParagraphs.forEach((p,i)=>setText(p,paragraphs[i]));setText(this.aboutCredits,paragraphs[2]);this.aboutCopy.hidden=false;this.fact.hidden=true;this.story.hidden=true;this.brand.hidden=true;this.aboutMark.hidden=false;this.content.style.opacity='1';this.progress.hidden=true;this.continueButton.hidden=false;this.continueButton.setAttribute('aria-label',({en:'BACK TO MENU',zh:'返回選單',es:'VOLVER AL MENÚ',fr:'RETOUR AU MENU',ja:'メニューに戻る',ko:'메뉴로 돌아가기',ar:'العودة إلى القائمة'})[language]);this.root.setAttribute('aria-label','felt');this.fitAbout();return snapshot;
   }
   this.aboutCopy.hidden=true;this.progress.hidden=false;
   this.continueButton.setAttribute('aria-label',copy.continue);this.continueButton.hidden=!snapshot.ready;
@@ -72,6 +72,9 @@ export class PrologueView{
    setText(this.sizer,snapshot.fullText||'');setText(this.readable,snapshot.fullText||'');this.fitStory();
   }
   setText(this.typed,snapshot.visibleText||'');if(phase==='fact')this.drawGrid(snapshot);return snapshot;
+ }
+ fitAbout(){
+  const view=this.doc.defaultView,w=view?.innerWidth||1280,h=view?.innerHeight||720;if(this.aboutCopy.hidden||w<=700)return;const available=Math.max(200,h-184);let size=Math.min(30,Math.max(21,w*.0205));this.aboutCopy.style.fontSize=size+'px';for(let i=0;i<12&&this.aboutCopy.getBoundingClientRect().height>available&&size>18;i++){size=Math.max(18,size*.94);this.aboutCopy.style.fontSize=size+'px';}
  }
  fitValue(){
   if(!this.measure||!this.value.textContent)return;

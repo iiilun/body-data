@@ -1,4 +1,4 @@
-# felt 同學測試 · V6.1.2
+# felt 同學測試 · V6.1.3
 
 [正式體驗](https://iiilun.github.io/felt/)｜[不開鏡頭預覽](https://iiilun.github.io/felt/?demo=1)
 
