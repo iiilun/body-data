@@ -2,12 +2,24 @@ import {clamp,pointToScreen} from './math.js?v=5.18.1';
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 export function spacePressure(progress){const p=smooth(((Number.isFinite(progress)?progress:0)-1/3)/(.96-1/3))**.92;return {pressure:p,widthScale:1-p,heightScale:1-p,done:p>=1};}
 export function squeezeVoid(point,centre,bottom,progress){const p=spacePressure(progress);return {x:centre+(point.x-centre)*p.widthScale,y:bottom+(point.y-bottom)*p.heightScale};}
-// Spacing stays ordered, while the visible type grows faster than the field.
-// Growth reaches the silhouette boundary rather than only its empty centre.
-export function spaceLens(point,focus,progress,width,power=5.5*(1-smooth(1-((Number.isFinite(progress)?progress:0)-.04)/.92)**1.4)){
- const dx=point.x-focus.x,dy=point.y-focus.y,radius=width*.18,ex=Math.exp(-Math.abs(dx)/radius),ey=Math.exp(-Math.abs(dy)/radius);
- const warp=d=>d+power*radius*Math.sign(d)*(1-Math.exp(-Math.abs(d)/radius));
- return {x:focus.x+warp(dx),y:focus.y+warp(dy),scale:1+power*Math.min(ex,ey)};
+// Only type near the actual outline grows. Viewport edges are immovable anchors.
+export function spaceGrowth(distance,point,progress,width,height=width*9/16){
+ const growth=smooth(((Number.isFinite(progress)?progress:0)-.04)/.70)**.75,radius=Math.min(width,height)*.14,q=clamp(1-Math.max(0,distance)/radius,0,1),near=q*q*(3-2*q),rim=Math.min(width,height)*.045,edge=Math.min(point.x,width-point.x,point.y,height-point.y),anchor=smooth((edge-rim)/(rim*2.5));
+ return 1+5.8*growth*near*anchor;
+}
+export function spaceLens(point,focus,progress,width,height=width*9/16,distance=Math.hypot(point.x-focus.x,point.y-focus.y)){
+ return {x:point.x,y:point.y,scale:spaceGrowth(distance,point,progress,width,height)};
+}
+// A coarse, bilinearly sampled distance field follows hands, head and torso.
+// It is geometry only: no silhouette image is ever composited into the work.
+export function spaceContourField(bands,width,height,cell=8){
+ const columns=Math.ceil(width/cell)+1,rows=Math.ceil(height/cell)+1,count=columns*rows,inside=new Uint8Array(count),distance=new Float32Array(count);distance.fill(1e6);
+ for(let y=0;y<rows;y++){const spans=bands[Math.min(height-1,Math.round(y*cell))]||[];for(let x=0;x<columns;x++)if(spans.some(([a,b])=>x*cell>=a&&x*cell<=b))inside[y*columns+x]=1;}
+ for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){const i=y*columns+x,v=inside[i];if(x>0&&inside[i-1]!==v||x+1<columns&&inside[i+1]!==v||y>0&&inside[i-columns]!==v||y+1<rows&&inside[i+columns]!==v)distance[i]=0;}
+ const diag=Math.SQRT2;
+ for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){const i=y*columns+x;let d=distance[i];if(x)d=Math.min(d,distance[i-1]+1);if(y)d=Math.min(d,distance[i-columns]+1);if(x&&y)d=Math.min(d,distance[i-columns-1]+diag);if(y&&x+1<columns)d=Math.min(d,distance[i-columns+1]+diag);distance[i]=d;}
+ for(let y=rows-1;y>=0;y--)for(let x=columns-1;x>=0;x--){const i=y*columns+x;let d=distance[i];if(x+1<columns)d=Math.min(d,distance[i+1]+1);if(y+1<rows)d=Math.min(d,distance[i+columns]+1);if(x+1<columns&&y+1<rows)d=Math.min(d,distance[i+columns+1]+diag);if(x&&y+1<rows)d=Math.min(d,distance[i+columns-1]+diag);distance[i]=d;}
+ return {sample(x,y){const gx=clamp(x/cell,0,columns-1),gy=clamp(y/cell,0,rows-1),x0=Math.floor(gx),y0=Math.floor(gy),x1=Math.min(x0+1,columns-1),y1=Math.min(y0+1,rows-1),u=gx-x0,v=gy-y0;return ((distance[y0*columns+x0]*(1-u)+distance[y0*columns+x1]*u)*(1-v)+(distance[y1*columns+x0]*(1-u)+distance[y1*columns+x1]*u)*v)*cell;}};
 }
 export function spaceLine(intervals,viewport){
  const free=[];let start=0;for(const [a,b] of intervals||[]){if(a>start)free.push([start,a]);start=Math.max(start,b);}if(start<viewport)free.push([start,viewport]);
@@ -50,7 +62,7 @@ export class SpaceSurface{
   canvas.width=2048;canvas.height=y+stride+2;paint.font=`300 ${size}px ${family(c.lang)}`;paint.fillStyle='#ededeb';paint.textBaseline='middle';
   for(const s of sprites.values()){paint.direction=c.lang==='ar'?'rtl':'ltr';paint.textAlign=c.lang==='ar'?'right':'left';paint.fillText(s.text,s.x+(c.lang==='ar'?s.width-3:0),s.y+stride*.5,s.width-5);}
   this.atlas=canvas;this.sprites=sprites;this.rows=[];
-  for(let y=-c.height*.18+font*.6,index=0;y<c.height*1.18+font;y+=this.row,index++){const lane={y,index,items:[]};let x=-c.width*.18,n=index*7;while(x<c.width*1.18){const sprite=sprites.get(tokens[n++%tokens.length]);lane.items.push({baseX:x,basePoint:{x,y},x,y,scale:1,vx:0,vy:0,vs:0,alpha:1,sprite});x+=sprite.advance;}this.rows.push(lane);}
+  for(let y=font*.6,index=0;y<c.height;y+=this.row,index++){const lane={y,index,items:[]};let x=0,n=index*7;while(x<c.width){const sprite=sprites.get(tokens[n++%tokens.length]);lane.items.push({order:index*10000+lane.items.length,baseX:x,basePoint:{x,y},x,y,scale:1,vx:0,vy:0,vs:0,alpha:1,sprite});x+=sprite.advance;}this.rows.push(lane);}
  }
  setMask(c){
   const mask=c.demo?c.previewMask:c.mask;if(!mask?.data||!mask.width||!mask.height)return null;
@@ -65,31 +77,41 @@ export class SpaceSurface{
   const current=a&&b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2}:origin||{x:.5,y:.5},dx=origin?clamp(current.x-origin.x,-.25,.25):0,dy=origin?clamp(current.y-origin.y,-.2,.2):0,centre=pointToScreen(current,c.g).x;
   const pressure=spacePressure(c.progress);let top=c.height,bottom=0;
   if(mask)for(const point of this.base){const p=squeezeVoid(pointToScreen({x:point.x+dx,y:point.y+dy},c.g),centre,c.height,c.progress);top=Math.min(top,p.y);bottom=Math.max(bottom,p.y);}
-  const dt=Number.isFinite(c.dt)?Math.max(0,c.dt):0,targetFocus={x:centre,y:mask?(top+bottom)*.5:c.height*.5},focusFollow=this.seeded?1-Math.exp(-Math.min(dt,.05)/.11):1;if(!this.focus)this.focus={...targetFocus};this.focus.x+=(targetFocus.x-this.focus.x)*focusFollow;this.focus.y+=(targetFocus.y-this.focus.y)*focusFollow;const focus=this.focus;
+  const dt=Number.isFinite(c.dt)?Math.max(0,c.dt):0;
   const bands=Array.from({length:Math.ceil(c.height)},()=>[]);
   if(mask&&!pressure.done)for(const run of this.runs){
    const y0=squeezeVoid({x:centre,y:c.g.y+(run.y+dy)*c.g.height},centre,c.height,c.progress).y,y1=y0+run.h*c.g.height*pressure.heightScale;
    for(const [a,b]of run.spans){const left=squeezeVoid(pointToScreen({x:b+dx,y:run.y+dy},c.g),centre,c.height,c.progress).x,right=squeezeVoid(pointToScreen({x:a+dx,y:run.y+dy},c.g),centre,c.height,c.progress).x;
     for(let y=Math.max(0,Math.floor(y0));y<Math.min(c.height,Math.ceil(y1));y++)bands[y].push([clamp(left,0,c.width),clamp(right,0,c.width)]);}}
   for(let y=0;y<bands.length;y++)bands[y]=mergeSpaceIntervals(bands[y]);
-  const cache=new Map(),edgeCache=new Map(),feather=clamp(c.height*.014,8,12);
+  const contour=spaceContourField(bands,c.width,c.height),cache=new Map(),edgeCache=new Map(),feather=clamp(c.height*.014,8,12);
   const edgeSegments=(y,halfHeight)=>{const band=Math.round(y/2)*2,extent=Math.ceil(halfHeight),key=band+':'+extent;let segments=edgeCache.get(key);if(!segments){segments=[];for(let row=Math.max(0,Math.floor(band-extent-feather));row<Math.min(c.height,Math.ceil(band+extent+feather));row++){const dy=Math.max(0,Math.abs(row-band)-extent);for(const [a,b] of bands[row])segments.push({a,b,dy});}edgeCache.set(key,segments);}return segments;};
-  ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=1;
+  const commands=[];ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=1;
   for(const lane of this.rows)for(const glyph of lane.items){
-   const target=spaceLens(glyph.basePoint,focus,c.progress,c.width),s=glyph.sprite,rawFactor=this.font/64*target.scale,rawWidth=s.width*rawFactor,rawHeight=s.height*rawFactor;
+   const s=glyph.sprite,baseWidth=s.width*this.font/64,baseBand=bands[clamp(Math.round(lane.y),0,c.height-1)]||[],preview=spaceTextPosition(glyph.baseX,baseWidth,baseBand,c.width),contact={x:preview.x+baseWidth*.5,y:lane.y},target={x:glyph.baseX,y:lane.y,scale:spaceGrowth(contour.sample(contact.x,contact.y),contact,c.progress,c.width,c.height)};const rawFactor=this.font/64*target.scale,rawWidth=s.width*rawFactor,rawHeight=s.height*rawFactor;
    const band=Math.round(target.y/4)*4,extent=Math.ceil(rawHeight*.34),key=band+':'+extent;let obstacles=cache.get(key);
    if(!obstacles){const spans=[];for(let y=Math.max(0,band-extent);y<Math.min(c.height,band+extent+1);y++)spans.push(...bands[y]);const intervals=mergeSpaceIntervals(spans,1.5);obstacles={intervals,line:spaceLine(intervals,c.width)};cache.set(key,obstacles);}
-   const flow=spaceTextPosition(target.x,rawWidth,obstacles.intervals,c.width,obstacles.line),scale=target.scale*flow.scale;
+   const flow=spaceTextPosition(glyph.baseX,rawWidth,obstacles.intervals,c.width,obstacles.line),scale=target.scale*flow.scale;
    if(!this.seeded){glyph.x=flow.x;glyph.y=target.y;glyph.scale=scale;}else{
     const mx=spaceMotion(glyph.x,glyph.vx,flow.x,dt),my=spaceMotion(glyph.y,glyph.vy,target.y,dt,.26,360),ms=spaceMotion(glyph.scale,glyph.vs,scale,dt,.24,8);glyph.x=mx.value;glyph.vx=mx.velocity;glyph.y=my.value;glyph.vy=my.velocity;glyph.scale=ms.value;glyph.vs=ms.velocity;
    }
-   const factor=this.font/64*glyph.scale,w=s.width*factor,h=s.height*factor;if(glyph.x+w<0||glyph.x>c.width||glyph.y+h*.5<0||glyph.y-h*.5>c.height)continue;
-   const segments=edgeSegments(glyph.y,this.font*glyph.scale*.58),wholeOpacity=spaceEdgeOpacity(glyph.x,w,segments,feather);
+   const factor=this.font/64*glyph.scale,w=s.width*factor,h=s.height*factor;glyph.x=clamp(glyph.x,0,Math.max(0,c.width-w));if(glyph.x+w<0||glyph.x>c.width||glyph.y+h*.5<0||glyph.y-h*.5>c.height)continue;
+   const segments=edgeSegments(glyph.y,this.font*glyph.scale*.58),wholeOpacity=spaceEdgeOpacity(glyph.x,w,segments,feather);commands.push({glyph,s,factor,w,h,segments,wholeOpacity,rank:Math.round(glyph.scale*4)+(glyph.packed?.35:0)});
+  }
+  // Large ink owns real space; it does not overpaint every original tiny row.
+  // Stable priority and fading keep changing typography from blinking on/off.
+  commands.sort((a,b)=>b.rank-a.rank||a.glyph.order-b.glyph.order);const occupied=new Map(),cell=32;
+  for(const {glyph,s,factor,w,h,segments,wholeOpacity} of commands){
+   const inkHeight=this.font*glyph.scale*.91,box={left:glyph.x,right:glyph.x+w,top:glyph.y-inkHeight*.5,bottom:glyph.y+inkHeight*.5},keys=[];let collides=false;
+   for(let y=Math.floor(box.top/cell);y<=Math.floor(box.bottom/cell);y++)for(let x=Math.floor(box.left/cell);x<=Math.floor(box.right/cell);x++){const key=x+':'+y;keys.push(key);if((occupied.get(key)||[]).some(b=>box.left<b.right-.5&&box.right>b.left+.5&&box.top<b.bottom-.5&&box.bottom>b.top+.5))collides=true;}
+   const accepted=!collides&&wholeOpacity>0;glyph.packed=accepted;const targetAlpha=accepted?1:0;glyph.layoutAlpha=this.seeded?(glyph.layoutAlpha??1)+(targetAlpha-(glyph.layoutAlpha??1))*(1-Math.exp(-Math.min(dt,.05)/(accepted?.14:.08))):targetAlpha;
+   if(accepted&&glyph.scale>1.08)for(const key of keys){const list=occupied.get(key)||[];list.push(box);occupied.set(key,list);}
+   if(glyph.layoutAlpha<.008)continue;
    if(!glyph.parts&&wholeOpacity<1)glyph.parts=s.slices.map(part=>({...part,alpha:1}));
    let recovered=true;for(const part of glyph.parts||s.full){
     const px=glyph.x+part.x*factor,pw=part.width*factor,desired=wholeOpacity===1?1:spaceEdgeOpacity(px,pw,segments,feather);
     if(glyph.parts){part.alpha=this.seeded?Math.min(desired,part.alpha+(1-Math.exp(-Math.min(dt,.05)/(desired===1?.07:.14)))*(desired-part.alpha)):desired;if(desired===1&&part.alpha>.995)part.alpha=1;}
-    if(part.alpha<1)recovered=false;if(part.alpha<.008)continue;ctx.globalAlpha=part.alpha;
+    if(part.alpha<1)recovered=false;if(part.alpha<.008)continue;ctx.globalAlpha=part.alpha*glyph.layoutAlpha;
     ctx.drawImage(this.atlas,s.x+part.x,s.y,part.width,s.height,px,glyph.y-h*.5,pw,h);
    }
    if(wholeOpacity===1&&recovered)glyph.parts=null;

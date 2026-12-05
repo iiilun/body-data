@@ -1,4 +1,4 @@
-import {BreatheFlow} from './breathe-flow.js?v=5.18.1';
+import {BreatheFlow} from './breathe-flow.js?v=6.2.0';
 import {locales} from './i18n.js?v=5.18.1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -70,7 +70,7 @@ export class BreatheSurface{
   ctx.restore();
  }
  draw(ctx,c,hands=[]){
-  this.prepare(ctx,c);const dt=Number.isFinite(c.dt)?Math.max(0,c.dt):0;this.flow.update(dt,hands);
+  this.prepare(ctx,c);const dt=Number.isFinite(c.dt)?Math.max(0,c.dt):0;this.flow.update(dt,c.phoneControl?[]:hands,c.phoneControl?c.blow||0:0);
   const reference=this.reference(c.elapsed||0),target=this.densityFor();
   this.density+=(target-this.density)*(1-Math.exp(-dt/.65));if(!this.started){this.density=target;this.started=true;}
   admitAirNumbers(this.flow.particles,reference.current,c.width);

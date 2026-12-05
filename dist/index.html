@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./prologue.css?v=5.18.1">
   <link rel="stylesheet" href="./chapter.css?v=5.18.1">
   <link rel="stylesheet" href="./felt.css?v=6.1.1">
+  <link rel="stylesheet" href="./phone.css?v=6.2.0">
 </head>
 <body data-state="arrival" data-theme="menu">
   <canvas id="stage" aria-label="Interactive artwork"></canvas>
@@ -59,6 +60,7 @@
       <div class="scan-progress"><div id="scan-progress-fill"></div></div>
     </div>
     <section id="motion-guide" class="motion-guide" hidden aria-labelledby="guide-title"><h2 id="guide-title"></h2><div class="guide-copy"><p id="guide-pose"></p><p id="guide-action"></p></div><strong id="guide-count"></strong><div class="guide-progress" aria-hidden="true"><i></i></div></section>
+    <section id="phone-pair" hidden aria-label="BREATHE phone pairing"></section>
     <section id="alignment" class="alignment" hidden><h2 id="align-title"></h2><p id="align-action"></p><strong id="countdown" aria-live="polite"></strong><p id="align-status" role="status"></p><div class="alignment-progress" aria-hidden="true"><i></i></div></section>
     <div id="error" class="error-screen" hidden role="alert">
       <h2 id="error-title"></h2>
@@ -89,6 +91,6 @@
   </dialog>
   <div id="announcement" class="sr-only" aria-live="polite"></div>
   <script src="./vendor/matter.min.js"></script>
-  <script type="module" src="./src/app.js?v=6.1.3"></script>
+  <script type="module" src="./src/app.js?v=6.2.0"></script>
 </body>
 </html>

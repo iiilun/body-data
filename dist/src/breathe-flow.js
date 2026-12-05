@@ -49,7 +49,7 @@ export class BreatheFlow{
   for(const [id,track]of this.tracks)if(!seen.has(id)){track.observed=false;if(this.time-track.time>.16)this.tracks.delete(id);}
   return active;
  }
- step(dt,hands){
+ step(dt,hands,blow=0){
   const nx=this.columns,ny=this.rows,relax=1-Math.exp(-dt*.10),damping=Math.exp(-dt*.72),injection=1-Math.exp(-dt*11);
   for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
    const i=y*nx+x,a=this.ambient(x,y);let u=mix(this.u[i]*damping,a.u,relax),v=mix(this.v[i]*damping,a.v,relax);
@@ -57,6 +57,7 @@ export class BreatheFlow{
    for(const hand of hands){const dx=px-hand.x,dy=py-hand.y,q=(dx*dx+dy*dy)/(hand.radius*hand.radius),weight=Math.exp(-q*1.6)*injection;
     u+=(hand.vx/this.cellX*.84-u)*weight;v+=(hand.vy/this.cellY*.84-v)*weight;
    }
+   if(blow>0){const dx=(px-this.width*.12)/(this.width*.38),dy=(py-this.height*.5)/(this.height*.35),weight=Math.exp(-(dx*dx+dy*dy)*1.6)*injection*blow;u+=(this.width*.9/this.cellX-u)*weight;v+=(Math.sin(this.time*1.7+y*.22)*this.height*.15/this.cellY-v)*weight*.45;}
    this.nextU[i]=u;this.nextV[i]=v;
   }
   [this.u,this.nextU]=[this.nextU,this.u];[this.v,this.nextV]=[this.nextV,this.v];
@@ -93,12 +94,12 @@ export class BreatheFlow{
    particle.angle=mix(particle.angle,clamp(Math.atan2(particle.vy,Math.max(18,Math.abs(particle.vx)))*.4,-.24,.24),follow*.6);
   }
  }
- update(dt,hands=[]){
+ update(dt,hands=[],blow=0){
   dt=finite(dt)?clamp(dt,0,.08):0;if(!this.width)return this.summary();if(!dt){this.motion=0;for(const track of this.tracks.values())track.observed=false;return this.summary();}this.time+=dt;
   for(const particle of this.particles){particle.wrapped=false;particle.entrySide=null;}
   for(const wake of this.wakes)wake.age+=dt;this.wakes=this.wakes.filter(wake=>wake.age<1.8).slice(-32);
   const active=this.hands(dt,hands),steps=Math.ceil(dt/(1/60)),step=dt/steps;
-  for(let i=0;i<steps;i++)this.step(step,active);
+  for(let i=0;i<steps;i++)this.step(step,active,finite(blow)?clamp(blow,0,1):0);
   return this.summary();
  }
  summary(){let energy=0;for(let i=0;i<(this.u?.length||0);i++)energy+=(this.u[i]*this.cellX)**2+(this.v[i]*this.cellY)**2;return {particles:this.particles.length,motion:this.motion,energy:Math.sqrt(energy/Math.max(1,this.u?.length||0)),activeHands:[...this.tracks.values()].filter(t=>this.time-t.time<.16).length};}

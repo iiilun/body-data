@@ -13,8 +13,8 @@ import {paintHuman,paintBreatheGuide} from './human-guide.js?v=5.22.0';
 import {CameraAlignment} from './camera-alignment.js?v=5.18.1';
 import {HandAlignment} from './hand-alignment.js?v=5.18.1';
 import {ShelterShadow} from './shelter-shadow.js?v=5.18.1';
-import {SpaceSurface} from './space-surface.js?v=5.20.0';
-import {BreatheSurface} from './breathe-renderer.js?v=5.18.1';
+import {SpaceSurface} from './space-surface.js?v=6.2.0';
+import {BreatheSurface} from './breathe-renderer.js?v=6.2.0';
 import {OfflineSurface} from './offline-renderer.js?v=5.22.0';
 const FONT='"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto Sans KR","Noto Sans Arabic",sans-serif';
 export function demoPose(time,scene='space'){
@@ -146,7 +146,7 @@ export class Renderer{
   this.ctx.fillStyle=['arrival','idle','loading','scanning','error','prologue','scene-return'].includes(c.state)?'#fff':['hold','thirst'].includes(c.scene)&&['active','briefing','guide','result'].includes(c.state)?c.scene==='thirst'?'#fafaf8':'#fff':'#000';this.ctx.fillRect(0,0,c.width,c.height);
   if(c.state==='guide'){this.guide(c);return;}if(c.state==='align'){this.alignment(c);return;}
   if(['idle','error','briefing','result'].includes(c.state))return;
-  if(['loading','scanning'].includes(c.state))return;
+  if(['loading','scanning','phone-pair'].includes(c.state))return;
   if(c.scene==='breathe'&&c.state==='active'){this.breathe(c);return;}
   if(c.scene==='offline'&&c.state==='active'){this.offline(c);return;}
   if(c.scene==='space'&&c.state==='active'){if(c.present||c.demo)this.space(c);return;}

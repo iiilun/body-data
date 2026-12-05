@@ -1,4 +1,4 @@
-# felt · V6.1.3
+# felt · V6.2.0
 
 用身體感受數據的互動作品。透過相機與 MediaPipe，將全球議題轉譯為熱、重量、空間、霧氣與氣流。
 
@@ -28,9 +28,9 @@
 
 - **SHELTER**：熱成像色人物、紅光、柔邊手臂陰影與持續脫落的像素。受光資料有熱浪扭曲，遮蔽後恢復清晰。
 - **HOLD**：持續掉落的照顧責任資料，具有旋轉、碰撞與堆疊；虛擬手臂隨負重逐漸下沉。重量是藝術轉譯，不將不同統計單位相加。
-- **SPACE**：只以文字避讓形成身體留白，沒有額外人像圖層。文字逐漸放大，留白從左右及上方縮小，底部固定。
+- **SPACE**：只以文字避讓形成身體留白。字級依實際人物輪廓的距離局部放大，外圍小字固定，不再把整個字場放大推出螢幕。大型文字保留彼此空間，切換以淡入淡出緩衝；留白從左右及上方縮小、底部固定。
 - **THIRST**：白色霧面玻璃與模糊人影；雙手擦開霧氣與水珠，薄蒸氣散開，稍後重新凝結。擦拭不換算成實際供水量。
-- **BREATHE**：不顯示人形；揮手攪動密集的數字流場，污染材料不會憑空消失。數字依中央指標換批，已在場材料自然離屏。
+- **BREATHE**：手機吹氣控制器測試版。掃碼後手機允許麥克風，短暫安靜校準後倒數3秒開始；手機只傳20Hz的吹氣強度與狀態，音訊不離開手機，也不錄音。吹氣改變數字流場，污染材料不會憑空消失。配對頁提供手勢備用體驗；手機斷線或切背景後歸零並暫停。
 
 ## 資料
 
@@ -45,3 +45,13 @@ Node.js 20以上，執行`npm start`後開啟http://localhost:5173；`npm test`�
 `?demo=1`為不開鏡頭的預覽；`?demo=1&view=menu&lang=zh`直接主選單，`?demo=1&scene=about&lang=zh`直接作品介紹，`?demo=1&view=opening&lang=zh`直接四段入場故事。`scene=hold&step=align&frame=1`檢查對位，`scene=thirst&step=result&chapterTime=5&chapterStill=1`檢查固定結尾。這些參數只對模擬預覽生效，不能代表實際相機辨識驗證。
 
 相機沿用V5.18.1下載與恢復管線，Pose Lite、Gesture Recognizer與Selfie Landscape在獨立Worker執行；BREATHE只辨識手。MediaPipe為Apache 2.0、Matter.js為MIT；Noto Sans Arabic採SIL Open Font License。其餘文字優先使用Helvetica／系統無襯線字。標誌採向量輪廓，不依賴訪客的字型。授權見`dist/vendor`。
+
+## 手機連線測試狀態
+
+[手機配對測試入口](https://iiilun.github.io/felt/?demo=1&scene=breathe&step=phone&lang=zh)。正式流程從BREATHE開場數據之後進入配對。使用PeerJS 1.5.5、PeerServer Cloud及ICE/TURN設定；配對憑證位於URL片段，每輪重建，且只接受一位控制者。
+
+**尚未完成跨行動網路端到端驗證。** 實際瀏覽器測試已完成雲端配對及授權握手，但資料通道逾時。後續連線診斷受到自動核准檢查的使用額度限制，未執行。請先將手機控制器視為測試版；連線失敗時可返回或改用手勢體驗。
+
+`dist/assets/phone-ice.json`可加入展場自己的短期TURN credentials；不要放伺服器API金鑰或私人TURN共用密鑰。未指定時包含PeerJS預設服務及Open Relay公開靜態驗證服務的TCP／TLS 443備援。這些共享服務不等同展場專用的可用性保證，實際跨網路連線仍需用展場Mac與手機行動網路驗證。
+
+資料通道、校準及取消麥克風的測試在`tests/phone-controller.test.mjs`；瀏覽器測試頁與目前限制在`tests/fixtures/phone-browser/README.md`。PeerJS及QR Code函式庫的MIT授權附於`dist/vendor/`。

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spacePressure,squeezeVoid,spaceLens,spaceEdgeOpacity,spaceGlyphSlices,spaceMotion,spaceTextPosition,mergeSpaceIntervals} from '../dist/src/space-surface.js';
+import {spacePressure,squeezeVoid,spaceLens,spaceGrowth,spaceContourField,spaceEdgeOpacity,spaceGlyphSlices,spaceMotion,spaceTextPosition,mergeSpaceIntervals} from '../dist/src/space-surface.js';
 import {Renderer} from '../dist/src/renderer.js';
 
 test('the housing void closes monotonically and disappears before the chapter ends',()=>{
@@ -21,10 +21,8 @@ test('SPACE activity bypasses camera colour sampling and mosaic painting complet
  Renderer.prototype.render.call(renderer,{scene:'space',state:'active',demo:true,lang:'en'});assert.equal(calls,1);
 });
 
-test('the growing type lens remains ordered and allocates spacing with type size',()=>{
- for(const progress of [.25,.5,.8,1]){let x=-Infinity;for(let i=-1000;i<=2000;i+=8){const p=spaceLens({x:i,y:360},{x:640,y:360},progress,1280);assert.ok(p.x>x);assert.ok(p.scale>=.6);x=p.x;}}
- const a=spaceLens({x:640,y:360},{x:640,y:360},1,1280),b=spaceLens({x:648,y:360},{x:640,y:360},1,1280);assert.ok(b.x-a.x>8*3.5);assert.equal(a.scale,6.5);
-});
+test('local growth does not zoom the field, and viewport edges retain their original type size',()=>{for(const progress of [0,.25,.5,.8,1])for(const point of [{x:10,y:360},{x:1270,y:360},{x:640,y:10},{x:640,y:710}]){const lens=spaceLens(point,{x:640,y:360},progress,1280,720,0);assert.deepEqual(lens,{...point,scale:1});}assert.equal(spaceLens({x:640,y:360},{x:640,y:360},1,1280).scale,6.8);assert.equal(spaceGrowth(200,{x:640,y:360},1,1280,720),1);});
+test('outline distance grows type beside outstretched limbs rather than around an abstract screen centre',()=>{const bands=Array.from({length:720},(_,y)=>y>=260&&y<280?[[200,1000]]:y>=280&&y<650?[[500,700]]:[]),field=spaceContourField(bands,1280,720);assert.ok(field.sample(202,270)<12);assert.ok(field.sample(640,90)>140);assert.ok(spaceGrowth(field.sample(202,270),{x:202,y:270},.8,1280,720)>6);assert.equal(spaceGrowth(field.sample(640,90),{x:640,y:90},.8,1280,720),1);});
 
 test('text is distributed through free intervals, preserving the spaces between arms, torso and legs',()=>{
  const obstacles=[[200,300],[450,600]],width=1000;for(let x=0;x<990;x+=7){const p=spaceTextPosition(x,9,obstacles,width);for(const [a,b]of obstacles)assert.ok(p.x+9*p.scale<=a+.001||p.x>=b-.001);}
